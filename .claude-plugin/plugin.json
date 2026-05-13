@@ -1,0 +1,14 @@
+{
+  "name": "wyndam",
+  "description": "A plugin for building Karpathy-style knowledge-wikis",
+  "version": "0.0.1",
+  "author": {
+    "name": "Jon Rubin",
+    "email": "jb.rubin@gmail.com",
+    "url": "https://github.com/jbrjake"
+  },
+  "repository": "https://github.com/jbrjake/wyndam",
+  "license": "MIT",
+  "keywords": ["wiki","knowledgebase"],
+  "skills": "./skills/"
+}
