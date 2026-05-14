@@ -4,7 +4,7 @@ Load when SKILL.md interview step 11 generates the wiki, and again from `schema-
 
 ## Wikilink syntax
 
-Three forms cover every link inside the wiki.
+Three forms cover every link the wiki uses.
 
 - Cross-reference between two wiki pages — `[[Page Name]]`. Example: `Renewable adoption is constrained by [[Grid Capacity]].`
 - Aliased link, when the surface text differs from the page title — `[[Page Name|alias text]]`. Example: `Most projects rely on [[Lithium-Ion Battery Storage|battery storage]].`
@@ -15,7 +15,7 @@ Three forms cover every link inside the wiki.
 
 ## YAML frontmatter on every wiki page
 
-Every page begins with this block. All ten fields are present even when empty; lint flags missing keys.
+Every page begins with this block. Every field below is present even when empty; lint flags missing keys.
 
 ```yaml
 ---
@@ -47,7 +47,7 @@ Low-confidence pages:
 ```dataview
 LIST
 FROM ""
-WHERE evidence-quality = "weak" OR evidence-quality = "contested"
+WHERE file.frontmatter["evidence-quality"] = "weak" OR file.frontmatter["evidence-quality"] = "contested"
 SORT file.name ASC
 ```
 
@@ -56,7 +56,7 @@ Single-source pages:
 ```dataview
 LIST
 FROM ""
-WHERE single-source = true
+WHERE file.frontmatter["single-source"] = true
 SORT file.name ASC
 ```
 
@@ -75,7 +75,7 @@ Contested pages (frontmatter flag):
 ```dataview
 LIST
 FROM ""
-WHERE evidence-quality = "contested"
+WHERE file.frontmatter["evidence-quality"] = "contested"
 SORT updated DESC
 ```
 
