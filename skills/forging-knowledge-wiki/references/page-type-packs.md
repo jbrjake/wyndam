@@ -12,11 +12,13 @@
 
 ## How to use this file
 
-The skill matches the user's stated domain (collected at interview step 3) against each pack's trigger phrases by simple substring/keyword search, then presents the best-matching pack as a starting taxonomy. The user accepts the pack as-is, customizes individual page types, or declines in favor of a free-form taxonomy they describe themselves. If no pack matches, the skill falls back to `general-research`. Whichever pack is chosen, its page-types table is copied into the generated wiki's `protocols/page-types.md`, and its raw-source list and canonical-vocabulary suggestions seed `protocols/source-quality.md` and `vocabulary.md` respectively.
+The skill matches the user's stated domain (collected at interview step 3) against each pack's trigger phrases by simple substring/keyword search, then presents the best-matching pack as a starting taxonomy. The user accepts the pack as-is, customizes individual page types, or declines in favor of a free-form taxonomy they describe themselves. If no pack matches, the skill falls back to `general-research`. Whichever pack is chosen, its page-types table is copied into the generated wiki's `protocols/page-types.md`, and its raw-source list seeds `protocols/source-quality.md`.
+
+**When two or more packs match:** count the trigger phrases that hit. Pack with the most hits wins. On a true tie, surface the ambiguity to the user with `AskUserQuestion` listing the matching packs side-by-side. Never silently pick.
 
 ### Pack: ml-research
 
-For ML / AI research wikis: tracking papers, ideas, benchmarks, and the people and code behind them.
+Tracks papers, the people who write them, and the codebases that make their results reproducible. Use for any ML or AI research wiki.
 
 **Trigger phrases**
 
@@ -60,7 +62,7 @@ For ML / AI research wikis: tracking papers, ideas, benchmarks, and the people a
 
 ### Pack: software-engineering
 
-For software engineering knowledge bases: libraries, design patterns, runtimes, and the lessons learned from using them.
+Covers libraries, languages, runtimes, RFCs, and the design patterns (and anti-patterns) that show up across them. Aimed at engineering knowledge bases.
 
 **Trigger phrases**
 
@@ -147,7 +149,7 @@ For legal research wikis: case law, statutes, doctrines, and the jurisdictions t
 
 ### Pack: medical
 
-For medical / clinical evidence wikis: conditions, treatments, trials, and the controversies that surround them.
+Includes drugs, conditions, treatments, RCTs, meta-analyses, and clinical guidelines. Built for medical evidence wikis where contested questions need their own pages.
 
 **Trigger phrases**
 
@@ -199,6 +201,10 @@ For historical research wikis: events, actors, places, and the debates over what
 - event, period, era, dynasty
 - archive, primary source, manuscript
 - war, revolution, treaty
+- biography, biographical
+- civilization, culture, cultural
+- movement
+- intellectual history, social history
 
 **Page types**
 
@@ -276,7 +282,7 @@ For philosophy wikis: concepts, arguments, and the philosophers who advance them
 
 ### Pack: security
 
-For information-security wikis: vulnerabilities, exploits, mitigations, and the actors who chain them.
+Built around CVEs, exploits seen in the wild, advisories, and incident post-mortems. Use for any infosec knowledge base.
 
 **Trigger phrases**
 
