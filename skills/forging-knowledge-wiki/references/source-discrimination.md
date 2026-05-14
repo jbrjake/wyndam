@@ -26,7 +26,7 @@ final_tier = source_type_baseline
            − slop_signal_deductions
 ```
 
-A peer-reviewed paper starts at tier 1. It can drop to tier 4 if the venue is on Beall's list, the paper is retracted, or the authorship pattern is gift-authorship-for-citation-trade. A random blog post starts at tier 4. It can rise to tier 1 if the author has demonstrated expertise in the domain, the content shows depth that could only come from doing the thing, and canonical sources cite the post.
+A peer-reviewed paper starts at tier 1. It can drop to tier 4 if the venue appears on a current predatory-journal list (Cabells Predatory Reports or Stop Predatory Journals), the paper is retracted, or the authorship pattern is gift-authorship-for-citation-trade. A random blog post starts at tier 4. It can rise to tier 1 if the author has demonstrated expertise in the domain, the content shows depth that could only come from doing the thing, and canonical sources cite the post.
 
 The framework rewards EVIDENCE of expertise, not credentials per se. A PhD writing a content-marketing puff piece is tier 4 for that piece. An undergraduate who reverse-engineered an undocumented protocol over six months and posted the writeup is tier 1 for that protocol.
 
@@ -60,11 +60,11 @@ A note on the arbiters themselves. Wikipedia's RSP is a community-maintained lis
 
 ### Academic and scientific
 
-Peer-reviewed journals at established venues are tier 1 for their domain. Predatory journal heuristics: titles of the form "International Journal of Multidisciplinary [Field]"; fees disclosed only after submission; editorial boards padded with names that do not respond to email; impact factors quoted from "Universal Impact Factor" or similar fake metrics rather than Journal Citation Reports; turnaround times under two weeks; spam solicitation emails to authors. Beall's list (and its descendants like Cabells Predatory Reports) catalog these patterns; verify any unfamiliar journal against them before tier-1 treatment.
+Peer-reviewed journals at established venues are tier 1 for their domain. Predatory journal heuristics: titles of the form "International Journal of Multidisciplinary [Field]"; fees disclosed only after submission; editorial boards padded with names that do not respond to email; impact factors quoted from "Universal Impact Factor" or similar fake metrics rather than Journal Citation Reports; turnaround times under two weeks; spam solicitation emails to authors. Beall's original list went offline in 2017; the function is now carried by Cabells Predatory Reports (paywalled), the Stop Predatory Journals GitHub fork (free, community-maintained), and the DOAJ exclusion list. Verify unfamiliar journals against at least two of these before tier-1 treatment.
 
 Preprints (arXiv, bioRxiv, medRxiv, SSRN) are useful primary sources but flag explicitly as "not peer-reviewed" in the wiki page; treat their conclusions as provisional. Conference proceedings rank by venue: NeurIPS, ICML, ICLR, ACL, EMNLP, SOSP, OSDI, USENIX Security, IEEE S&P, CRYPTO sit at tier 1; second-tier conferences and main-conference workshops at tier 2; generic "international conference on" venues at tier 3 or below pending the predatory check.
 
-Stay current with Retraction Watch for high-profile retractions. For psychology, nutrition, microbiome research, and social priming, apply replication-crisis flags: a single positive study from these subfields is tier 3 at best, awaiting independent replication or meta-analysis. The historical baseline of failed replications in social psychology (Open Science Collaboration's 2015 Reproducibility Project replicated about 36% of psychology results), in candidate-gene research, and in fMRI inference (Eklund, Nichols, Knutsson 2016) is the prior; treat new claims accordingly.
+Stay current with Retraction Watch for high-profile retractions. For psychology (OSC 2015 — 36% replication), cancer biology (Errington et al. 2021 in eLife — ~46% replication across 50 attempts), nutrition, microbiome research, and social priming, apply replication-crisis flags: a single positive study from these subfields is tier 3 at best, awaiting independent replication or meta-analysis. Companion priors worth carrying: candidate-gene research and fMRI inference (Eklund, Nichols, Knutsson 2016) have similarly poor replication track records; treat new claims in any of these areas accordingly.
 
 Statistical-method flags worth knowing on sight: p-values clustered just below 0.05 (likely p-hacked), no preregistration when the design implies one was possible, sample sizes calibrated for "minimum detectable effect" without a power analysis, post-hoc subgroup analyses presented as primary findings, garden-of-forking-paths analytical flexibility. None of these refute a paper individually; collectively they downgrade it.
 
@@ -83,7 +83,7 @@ The most operationally important catalog. Outlets named explicitly so the wiki m
 
 **Press releases as news are always a downgrade.** A press release reproduced verbatim, even by a tier-1 outlet, retains the tier of the originator (typically tier 4 for corporate, tier 2-3 for university PR offices, tier 1 only for primary government data). Look for the byline: "from staff reports" or "company release" is the tell. Run a verbatim sentence search; if the exact paragraph appears across many outlets in the same week with no original reporting added, every copy is the same press release.
 
-**Anonymous sourcing.** Tier-1 outlets use anonymous sources when the source faces real consequences for going on the record; the standards (one source vs. multiple, the editor's awareness of identity, what category of person they are) are documented in the outlet's standards-and-ethics page. A tier-1 anonymous-sourced story is still tier 1 if the outlet's record on anonymous sourcing is strong, but the claim itself moves down to tier 2 until corroborated. Specific known patterns: stories sourced to "a person familiar with the matter" inside a single company tend to be planted leaks serving someone's agenda; cross-reference against later filings or testimony.
+**Anonymous sourcing.** Tier-1 outlets use anonymous sources when the source faces real consequences for going on the record; the standards (one source vs. multiple, the editor's awareness of identity, what category of person they are) are documented in the outlet's standards-and-ethics page. Anonymous-sourced reporting from a tier-1 outlet is treated as tier 2 until corroborated by an independent named source — regardless of the outlet's general reliability. The "outlet has good track record on anon sourcing" defense is not enough on its own. Specific known patterns: stories sourced to "a person familiar with the matter" inside a single company tend to be planted leaks serving someone's agenda; cross-reference against later filings or testimony.
 
 ### Technical and software
 
@@ -242,7 +242,7 @@ Result: ACCEPT (tier N) | ACCEPT-WITH-FLAG (reason) | REJECT (reason)
 - Final tier 1 for this specific scheduler quirk. Author's general standing also good but irrelevant — what matters is the per-claim depth.
 - Result: ACCEPT (tier 1).
 
-**Example 2: peer-reviewed paper in a journal on Beall's list.**
+**Example 2: peer-reviewed paper in a journal listed on Cabells Predatory Reports and Stop Predatory Journals.**
 
 - Pass 1: peer-reviewed paper. Baseline tier 1.
 - Pass 2: journal title matches the "International Journal of Multidisciplinary [Field]" pattern. Listed on Cabells Predatory Reports. Editorial board members include researchers who, when contacted by other authors, denied any knowledge of the journal. Article has fourteen authors for an eight-page paper, several with no apparent connection to the methods used.
