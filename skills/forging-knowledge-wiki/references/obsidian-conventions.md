@@ -1,0 +1,94 @@
+## When to load this file
+
+Load when SKILL.md interview step 11 generates the wiki, and again from `schema-template.md` when populating the generated wiki's `CLAUDE.md`.
+
+## Wikilink syntax
+
+Three forms cover every link inside the wiki.
+
+- Cross-reference between two wiki pages — `[[Page Name]]`. Example: `Renewable adoption is constrained by [[Grid Capacity]].`
+- Aliased link, when the surface text differs from the page title — `[[Page Name|alias text]]`. Example: `Most projects rely on [[Lithium-Ion Battery Storage|battery storage]].`
+- Source citation from a wiki page back into a raw document — `[[raw/<filename>]]`. Example: `Capacity factor numbers come from [[raw/2024-iea-renewables-report]].`
+
+> [!note]
+> Use the `raw/` prefix only for source citations. Inter-wiki links never carry a folder prefix.
+
+## YAML frontmatter on every wiki page
+
+Every page begins with this block. All ten fields are present even when empty; lint flags missing keys.
+
+```yaml
+---
+title:                 # human-readable page title, matches the H1
+type:                  # from the page-type taxonomy (concept, entity, event, claim, etc.)
+created:               # ISO-8601 date the page was first written
+updated:               # ISO-8601 date of the last meaningful edit
+sources:               # list of [[raw/...]] references backing the page
+source-tier:           # min tier among sources backing load-bearing claims (1 = primary, 4 = unverified)
+evidence-quality:      # strong | mixed | weak | contested
+single-source: false   # true triggers a lint flag (load-bearing claim from one source)
+aliases:               # alternate names for vocabulary normalization and search
+see-also:              # cross-refs as wikilinks; backlink discipline applies
+---
+```
+
+## Backlink discipline
+
+Every linker is responsible for the backlink. If page A links to page B, page B's `see-also` must include `[[A]]`.
+
+Example. `Grid Capacity.md` contains the line `Affects [[Renewable Adoption]].` The author of that edit must also open `Renewable Adoption.md` and add `[[Grid Capacity]]` to its `see-also` list. The lint protocol catches asymmetric links, but the linker fixes them at write time, not after.
+
+## Dataview-friendly patterns
+
+Drop these into `index.md` (or any dashboard page) verbatim. Field names match the frontmatter schema above.
+
+Low-confidence pages:
+
+```dataview
+LIST
+FROM ""
+WHERE evidence-quality = "weak" OR evidence-quality = "contested"
+SORT file.name ASC
+```
+
+Single-source pages:
+
+```dataview
+LIST
+FROM ""
+WHERE single-source = true
+SORT file.name ASC
+```
+
+Recently-updated pages:
+
+```dataview
+LIST updated
+FROM ""
+WHERE updated
+SORT updated DESC
+LIMIT 10
+```
+
+Contested pages (frontmatter flag):
+
+```dataview
+LIST
+FROM ""
+WHERE evidence-quality = "contested"
+SORT updated DESC
+```
+
+Page-type counts:
+
+```dataview
+TABLE WITHOUT ID type AS "Page type", length(rows) AS "Count"
+FROM ""
+WHERE type
+GROUP BY type
+SORT length(rows) DESC
+```
+
+## What this file deliberately omits
+
+This is not a full Obsidian feature catalog. For complete Obsidian docs see https://help.obsidian.md/. Plugin recommendations beyond Dataview are out of scope; the wiki must remain readable in vanilla Obsidian with Dataview as the only required community plugin.
