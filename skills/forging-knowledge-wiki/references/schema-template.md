@@ -29,9 +29,9 @@ Every marker below appears in the template inside `## TEMPLATE START`. The skill
 | `{{SCOPE_IN}}` | Scope IN: the topics, sub-areas, and questions the wiki commits to covering. Bulleted prose acceptable. | 7 |
 | `{{SCOPE_OUT}}` | Scope OUT: adjacent topics the wiki explicitly refuses to cover, plus the rationale for refusal. | 7 |
 | `{{VOICE_PARAGRAPH}}` | Voice paragraph: tone, density, formality, person, and any voice idiosyncrasies (e.g. "second person, blunt, no hedging"). | 8 |
-| `{{VOCAB_TABLE}}` | Canonical vocabulary table: columns are `Term | Preferred form | Also known as | Gloss`. Becomes the lint baseline for terminology drift. | 9 |
+| `{{VOCAB_TABLE}}` | Canonical vocabulary table: columns are `term | definition | preferred-spelling | aliases-to-rewrite`. Becomes the lint baseline for terminology drift. | 9 |
 | `{{SOURCE_POLICY_ANSWERS}}` | Summarized source policy: what counts as authoritative, what is borderline, what is rejected outright. The full taxonomy lives in `protocols/source-quality.md`; this is the domain-tuned summary. | 5 |
-| `{{PAGE_TYPE_TABLE}}` | Page-type taxonomy table chosen for this domain (lifted from `page-type-packs.md` or hand-rolled). Columns are typically `Type | Purpose | Required sections`. | 4 |
+| `{{PAGE_TYPE_TABLE}}` | Page-type taxonomy table chosen for this domain (lifted from `page-type-packs.md` or hand-rolled). Columns are `type | purpose | required frontmatter | linking conventions`. | 4 |
 | `{{GROWTH_POSTURE}}` | Growth posture: how aggressively the wiki should grow when asked, the gap-filling cadence, and the stop conditions ("don't speculate past evidence", "stop at N pages per session", etc.). | 10 |
 | `{{DATE}}` | Generation date in `YYYY-MM-DD` format — the day the skill produced the wiki. Sourced from system date, not interview. | n/a (system date) |
 
@@ -45,7 +45,7 @@ If an interview answer is missing or empty, halt generation and re-prompt the us
 
 ### Substitution mechanics
 
-The substitution is literal string-replace, not template-language interpolation. Each marker appears exactly once in the template (verified by Task 6's validator) and each substitution should consume the entire marker including the surrounding `{{` and `}}`.
+The substitution is literal string-replace, not template-language interpolation. Each marker appears exactly once in the template (verified during Task 6 build via the marker-cross-check diff in the plan; re-run that diff if you add or rename markers) and each substitution should consume the entire marker including the surrounding `{{` and `}}`.
 
 Tabular markers (`{{VOCAB_TABLE}}`, `{{PAGE_TYPE_TABLE}}`) replace the marker with a complete markdown table — header row, separator row, and body. Do not wrap them in extra fencing. Multi-paragraph markers (`{{SCOPE_IN}}`, `{{SCOPE_OUT}}`, `{{VOICE_PARAGRAPH}}`, `{{GROWTH_POSTURE}}`, `{{SOURCE_POLICY_ANSWERS}}`) may contain bullet lists, blockquotes, or short paragraphs. They must not contain another H2 (`##`) heading, since that would shadow the template's own structure.
 
