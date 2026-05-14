@@ -4,8 +4,8 @@
 #
 # Run from repo root:  bash tests/validate-plugin-structure.sh
 #
-# Requires: yq (https://github.com/mikefarah/yq) for frontmatter parsing.
-# Falls back to a python-yaml shim if yq is not installed.
+# Requires: python3 with PyYAML (no yq dependency).
+# Keep the required_refs list in sync with docs/superpowers/plans/2026-05-13-knowledge-wiki-forge-skill.md.
 
 set -uo pipefail
 
@@ -14,6 +14,10 @@ warnings=0
 
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$repo_root"
+
+# Preflight: required commands
+command -v python3 >/dev/null || { echo "ERROR: python3 required" >&2; exit 2; }
+python3 -c "import yaml" 2>/dev/null || { echo "ERROR: PyYAML required (pip install pyyaml)" >&2; exit 2; }
 
 err() { echo "ERROR: $*" >&2; errors=$((errors + 1)); }
 warn() { echo "WARN:  $*" >&2; warnings=$((warnings + 1)); }
@@ -108,7 +112,7 @@ for ref in "${required_refs[@]}"; do
     err "missing reference: $path"
   else
     # Check 6: TOC required if >100 lines
-    lines=$(wc -l <"$path" | tr -d ' ')
+    lines=$(awk 'END{print NR}' "$path")
     if (( lines > 100 )) && ! grep -q '^## Contents' "$path"; then
       err "$path is $lines lines but has no '## Contents' TOC"
     else
