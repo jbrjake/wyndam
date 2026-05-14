@@ -1,0 +1,185 @@
+# Schema template for `<wiki>/CLAUDE.md`
+
+## Contents
+
+- [When to load this file](#when-to-load-this-file)
+- [Substitution markers](#substitution-markers)
+- [How to instantiate](#how-to-instantiate)
+- [TEMPLATE START](#template-start)
+- [TEMPLATE END](#template-end)
+- [Post-instantiation checklist](#post-instantiation-checklist)
+- [Why these sections in this order](#why-these-sections-in-this-order)
+- [Worked mini-example](#worked-mini-example)
+- [Notes for future maintainers](#notes-for-future-maintainers)
+
+## When to load this file
+
+Load this file at SKILL.md interview step 11 — the generation phase, after all interview answers have been collected and confirmed with the user. The template below is instantiated by replacing every `{{...}}` marker with the corresponding interview answer and writing the result to `<wiki>/CLAUDE.md`. That generated file becomes the schema (the "constitution") for the new wiki: every operation inside the wiki reads it first, and every protocol in `protocols/` assumes its sections are present and structured as below.
+
+This file is read-only at runtime. Do not edit a generated `<wiki>/CLAUDE.md` from inside this template — edit the wiki's own copy. If the user later asks wyndam to "regenerate" their CLAUDE.md, re-run the interview from step 1 and overwrite; do not attempt to merge.
+
+## Substitution markers
+
+Every marker below appears in the template inside `## TEMPLATE START`. The skill must replace each one before writing the output. Marker names are stable — Task 12 (`protocol-source-quality.md`) and Task 15 (full SKILL.md) reference these exact strings, and renaming any of them silently will break downstream protocol files.
+
+| Marker | Maps to | Interview step |
+| --- | --- | --- |
+| `{{DOMAIN_NAME}}` | Domain name — short noun phrase, e.g. "Espresso extraction" or "Bowhunting whitetail". Used as the H1 title. | 3 |
+| `{{DOMAIN_INTENT}}` | 2-3 sentence intent statement: what the wiki is for and who its imagined reader is. | 3 |
+| `{{SCOPE_IN}}` | Scope IN: the topics, sub-areas, and questions the wiki commits to covering. Bulleted prose acceptable. | 7 |
+| `{{SCOPE_OUT}}` | Scope OUT: adjacent topics the wiki explicitly refuses to cover, plus the rationale for refusal. | 7 |
+| `{{VOICE_PARAGRAPH}}` | Voice paragraph: tone, density, formality, person, and any voice idiosyncrasies (e.g. "second person, blunt, no hedging"). | 8 |
+| `{{VOCAB_TABLE}}` | Canonical vocabulary table: columns are `Term | Preferred form | Also known as | Gloss`. Becomes the lint baseline for terminology drift. | 9 |
+| `{{SOURCE_POLICY_ANSWERS}}` | Summarized source policy: what counts as authoritative, what is borderline, what is rejected outright. The full taxonomy lives in `protocols/source-quality.md`; this is the domain-tuned summary. | 5 |
+| `{{PAGE_TYPE_TABLE}}` | Page-type taxonomy table chosen for this domain (lifted from `page-type-packs.md` or hand-rolled). Columns are typically `Type | Purpose | Required sections`. | 4 |
+| `{{GROWTH_POSTURE}}` | Growth posture: how aggressively the wiki should grow when asked, the gap-filling cadence, and the stop conditions ("don't speculate past evidence", "stop at N pages per session", etc.). | 10 |
+| `{{DATE}}` | Generation date in `YYYY-MM-DD` format — the day the skill produced the wiki. Sourced from system date, not interview. | n/a (system date) |
+
+## How to instantiate
+
+Read this file. For each `{{...}}` marker in the `## TEMPLATE START` block, substitute the corresponding interview answer (see the table above). Write the resulting text — without the `~~~~markdown` fences and without the `## TEMPLATE START` / `## TEMPLATE END` markers — to `<wiki>/CLAUDE.md`. The substituted body is the entire content of that file; do not append a wyndam attribution outside the HTML comment already present in the template footer.
+
+The fixed sections of the template (Epistemic philosophy, Directory contract, Operating protocols pointer table, Linking conventions, Append on every operation) are NOT parameterized. They appear identically in every generated wiki. Do not paraphrase them — copy them verbatim. Their consistency across wikis is what lets the wyndam protocols (in `protocols/`) make assumptions about the host wiki: a protocol can say "see the Operating protocols table in CLAUDE.md" and trust the table will be there in the documented form.
+
+If an interview answer is missing or empty, halt generation and re-prompt the user for that step's answer. Do not write a wiki with unsubstituted `{{...}}` markers — they are legal markdown, will not error, and will silently rot.
+
+### Substitution mechanics
+
+The substitution is literal string-replace, not template-language interpolation. Each marker appears exactly once in the template (verified by Task 6's validator) and each substitution should consume the entire marker including the surrounding `{{` and `}}`.
+
+Tabular markers (`{{VOCAB_TABLE}}`, `{{PAGE_TYPE_TABLE}}`) replace the marker with a complete markdown table — header row, separator row, and body. Do not wrap them in extra fencing. Multi-paragraph markers (`{{SCOPE_IN}}`, `{{SCOPE_OUT}}`, `{{VOICE_PARAGRAPH}}`, `{{GROWTH_POSTURE}}`, `{{SOURCE_POLICY_ANSWERS}}`) may contain bullet lists, blockquotes, or short paragraphs. They must not contain another H2 (`##`) heading, since that would shadow the template's own structure.
+
+`{{DATE}}` is a single token. Use the system date at the moment of generation, formatted with zero-padded month and day (e.g. `2026-05-13`, not `2026-5-13`).
+
+### Edge cases
+
+- **Empty Out scope.** If the user truly has no out-of-scope topics, write `(none — this wiki is open-ended)` rather than leaving the marker blank. An empty Scope-Out invites scope creep later.
+- **Single-row vocabulary.** A wiki may launch with one canonical term. That is fine; render the table with one body row. Lint will flag a vocabulary table with zero rows.
+- **Domain name with punctuation.** Apostrophes and parentheses are fine. Avoid markdown-active characters (`*`, `_`, `` ` ``) in `{{DOMAIN_NAME}}` because it appears in an H1 and as the wiki's canonical title.
+
+## TEMPLATE START
+
+~~~~markdown
+# {{DOMAIN_NAME}} Knowledge Wiki
+
+## What this is
+{{DOMAIN_INTENT}}
+
+## Scope
+**In:** {{SCOPE_IN}}
+
+**Out:** {{SCOPE_OUT}}
+
+## Voice
+{{VOICE_PARAGRAPH}}
+
+## Canonical vocabulary
+{{VOCAB_TABLE}}
+
+## Source policy
+{{SOURCE_POLICY_ANSWERS}}
+
+> Full policy: see [protocols/source-quality.md](protocols/source-quality.md).
+
+## Epistemic philosophy
+This wiki prioritizes evidence of expertise over credentials of expertise. A self-published obsessive who has demonstrably worked the problem outranks a generalist tier-1 outlet writing outside its competence. The citation graph and the texture of the writing are the dominant signals, not the masthead.
+
+## Directory contract
+- `raw/` — immutable source documents (papers, transcripts, web clippings, screenshots)
+- `wiki/` — LLM-authored encyclopedia pages, organized by category
+- `index.md` — current page catalog
+- `log.md` — append-only history of operations
+
+## Page-type taxonomy
+{{PAGE_TYPE_TABLE}}
+
+## Operating protocols
+For any operation, read the matching protocol file in full before acting:
+
+| Trigger | Protocol |
+| --- | --- |
+| New raw source arrived | [protocols/ingest.md](protocols/ingest.md) |
+| User asked a question | [protocols/query.md](protocols/query.md) |
+| User said "grow X" with no/few raw sources | [protocols/grow.md](protocols/grow.md) |
+| Periodic health check | [protocols/lint.md](protocols/lint.md) |
+| Source acceptance check | [protocols/source-quality.md](protocols/source-quality.md) |
+| Page-type rules | [protocols/page-types.md](protocols/page-types.md) |
+
+## Linking conventions
+- Use `[[wikilinks]]` for cross-references between wiki pages.
+- Sources cited inline as `[[raw/<filename>]]`.
+- Backlinks are the responsibility of every page that references another. Lint catches asymmetries.
+
+## Growth posture
+{{GROWTH_POSTURE}}
+
+## Append on every operation
+After ingest/grow/lint/query-that-produced-a-page, append a single line to `log.md`:
+
+```
+## [YYYY-MM-DD HH:MM] <op> | <title> | <one-line summary>
+```
+
+<!-- Generated by wyndam on {{DATE}}; edit freely. -->
+~~~~
+
+## TEMPLATE END
+
+## Post-instantiation checklist
+
+After writing `<wiki>/CLAUDE.md`, verify before declaring success:
+
+- The H1 is `# <DomainName> Knowledge Wiki` with no leftover `{{DOMAIN_NAME}}`.
+- A grep for `{{` in the generated file returns zero matches.
+- The Operating protocols table has all six rows in the same order as the template.
+- The Epistemic philosophy paragraph is byte-identical to the template's version.
+- The HTML comment footer contains a real `YYYY-MM-DD` date, not the literal date marker.
+
+Run these checks programmatically when the skill supports it; otherwise spot-check by eye. A wiki that ships with one unsubstituted marker tends to ship with all of them, because the substitution loop usually fails wholesale, not partially.
+
+## Why these sections in this order
+
+The template's section order is deliberate and downstream protocols rely on it:
+
+1. **What this is** comes first so a reader (human or model) loading the file knows the domain in one paragraph.
+2. **Scope** is second because every other decision (which sources to accept, which pages to write) is bounded by it.
+3. **Voice** precedes vocabulary so the writer knows the register before learning the words.
+4. **Canonical vocabulary** precedes Source policy because rejecting a source for using a non-canonical term is a real lint outcome.
+5. **Source policy** plus the **Epistemic philosophy** paragraph form the wiki's epistemology, before any operational instructions.
+6. **Directory contract** and **Page-type taxonomy** are the structural rules.
+7. **Operating protocols** is the dispatch table — the last thing read before action.
+8. **Linking conventions**, **Growth posture**, and **Append on every operation** are operational fine print.
+
+Do not reorder. Protocols index into this file by section name, and reordering breaks readability without changing semantics.
+
+## Worked mini-example
+
+To make the substitution concrete, here is a fragment of what the template looks like before and after substitution for an imaginary "Espresso extraction" wiki.
+
+Before:
+
+```
+# {{DOMAIN_NAME}} Knowledge Wiki
+
+## What this is
+{{DOMAIN_INTENT}}
+```
+
+After:
+
+```
+# Espresso extraction Knowledge Wiki
+
+## What this is
+A working notebook for a home barista chasing repeatable shots on a single-boiler
+machine. Written for a reader who already grasps grind, dose, and yield, and now
+wants to tune flow profile and water chemistry.
+```
+
+The same pattern applies to every other marker. Tabular markers expand to multi-line tables; multi-paragraph markers expand to several lines of prose. Whitespace around the marker is preserved by replacing only the `{{...}}` token, not the surrounding newlines.
+
+## Notes for future maintainers
+
+- Adding a new marker means: (a) adding a row to the Substitution markers table, (b) inserting the marker into the template body, (c) updating the interview in `domain-tuning-interview.md` to capture the answer, (d) updating SKILL.md's substitution loop.
+- Removing a marker is harder than adding one — older wikis still have substituted values for it. Prefer marking a marker deprecated and ignoring it during instantiation rather than deleting outright.
+- Renaming a marker is the most expensive change. Update this file, the interview, SKILL.md, and any protocol that mentions the marker by name. The marker-cross-check diff in Task 6's validation steps is the only mechanical guard against drift; run it.
