@@ -31,7 +31,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 
 The skill assembles `<wiki>/protocols/source-quality.md` by executing these five steps in order. Steps 1-3 lift content from `references/source-discrimination.md` verbatim (no rewording — the master playbook is the canonical phrasing); steps 4-5 do the per-wiki specialization that justifies generating a separate file at all.
 
-1. **Copy Parts 4, 5, 6 from `references/source-discrimination.md` verbatim.** These are universal — every wiki uses them as written. Locate them by their literal section headers: `## Part 4 — Cross-source verification rules`, `## Part 5 — Operational checklist`, `## Part 6 — Indie / long-tail authoritative content`. Copy from the start of each header through the line before the next `## ` header (or EOF for Part 6 if it is last). Do not summarize; the indie-elevation framework in Part 6 in particular is the wyndam differentiator and must land verbatim.
+1. **Copy the tiering model section + Parts 1, 4, 5, 6 from `references/source-discrimination.md` verbatim.** Universal — every wiki uses them. Locate by literal section headers: `## The tiering model`, `## Part 1 — Universal framework`, `## Part 4 — Cross-source verification rules`, `## Part 5 — Operational checklist`, `## Part 6 — Indie / long-tail authoritative content`. Copy from each header through the line before the next `## ` (or EOF). Without Parts 1 + the tiering model, per-wiki references to "tier 1 / tier 2 / primary vs secondary" would be unanchored.
 
 2. **From Part 2, copy ONLY the catalog(s) relevant to the chosen page-type pack.** The mapping (mirrored from `source-discrimination.md` section 10):
 
@@ -96,6 +96,10 @@ Epistemic flags: {{EPISTEMIC_FLAGS}}
 ```
 
 In plain English: the allowlist names sources this wiki actively prefers; the denylist names sources to refuse on sight; the tier tolerance is the floor below which a source is rejected (or accepted only with corroboration); the verification threshold is the corroboration count required for contested claims; the epistemic flags are domain-specific reading instructions that survive any source clearing the tier check.
+
+<!-- INJECT: The tiering model section verbatim from source-discrimination.md (per assembly recipe step 1) -->
+
+<!-- INJECT: Part 1 universal framework verbatim from source-discrimination.md (per assembly recipe step 1) -->
 
 <!-- INJECT: Part 2 domain-relevant catalogs (per assembly recipe step 2) -->
 

@@ -87,7 +87,7 @@ If you cannot write to the directory at all, abort with a clear error. Never pro
 
 **Goal:** get the canonical domain statement that lands in the schema verbatim.
 
-Ask the question from `references/domain-tuning-interview.md` Step 3. Store the answer exactly as the user wrote it — this string substitutes into the `{{DOMAIN}}` marker of `schema-template.md`, into the bootstrap line of `log.md`, and into the README. If the answer is one or two words, ask one follow-up to expand into a sentence. If it is empty, re-prompt with a concrete example; never infer.
+Ask the question from `references/domain-tuning-interview.md` Step 3. Store the answer exactly as the user wrote it — this string substitutes into the `{{DOMAIN_NAME}}` and `{{DOMAIN_INTENT}}` markers of `schema-template.md`, into the bootstrap line of `log.md`, and into the README. If the answer is one or two words, ask one follow-up to expand into a sentence. If it is empty, re-prompt with a concrete example; never infer.
 
 *References loaded:* `references/domain-tuning-interview.md`.
 
@@ -160,7 +160,7 @@ A concrete call to anchor the flow. The user runs `/forging-knowledge-wiki "espr
 - **Step 1.** `$ARGUMENTS` is `"espresso extraction"`. That looks like a topic phrase, not a path. Candidate domain: `espresso extraction`. Candidate path: `./espresso-extraction`.
 - **Step 2.** Glob shows no `./espresso-extraction/CLAUDE.md`. Confirm path with the user.
 - **Step 3.** Load interview file. Ask Step 3. User answers: `"the science and craft of pulling espresso shots — grind, dose, pressure, temperature, taste"`. Stored verbatim.
-- **Step 4.** Load page-type-packs. Trigger phrases for the `craft-domain` pack (coffee, brewing, fermentation, baking) match. Optional WebSearch preview confirms common page types in espresso writing. AskUserQuestion: user accepts.
+- **Step 4.** Load page-type-packs. None of the eight specialized packs has a trigger phrase that matches "espresso extraction" cleanly, so the skill falls through to the `general-research` pack (the documented fallback when no other pack's triggers fire). Optional WebSearch preview confirms common page types in espresso writing. AskUserQuestion: user accepts.
 - **Step 5.** Load source-discrimination. The pack→catalog map points at the food-and-craft catalogs. Surface them. Run sub-questions a–e; user names a few trusted publications and a roaster's blog.
 - **Steps 6–10.** Source posture: balanced. Scope: in = extraction physics, taste outcomes; out = espresso machine repair. Voice: technical-with-tasting-notes. Vocab: dose, yield, ratio, channeling, pre-infusion. Growth: balanced.
 - **Optional.** User adds two frontier questions about pressure profiling.
@@ -196,7 +196,7 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 1. **Confirmation.** Render the confirmation summary defined in `references/domain-tuning-interview.md` (Confirmation Summary section). It echoes every captured answer back to the user in a single block. Wait for an explicit confirm before any file is touched. If the user wants to revise an answer, jump back to that step and re-run only that question.
 
-2. **Schema substitution.** Load `references/schema-template.md`. Substitute all 10 markers (`{{DOMAIN}}`, `{{PAGE_TYPES}}`, `{{SOURCE_POLICY}}`, `{{SOURCE_POSTURE}}`, `{{SCOPE}}`, `{{VOICE}}`, `{{VOCAB}}`, `{{GROWTH}}`, `{{FRONTIERS}}`, `{{TIMESTAMP}}`) using the captured answers. If any answer is missing, do not invent a value — return to the corresponding interview step and re-ask.
+2. **Schema substitution.** Load `references/schema-template.md`. Substitute all 10 markers (`{{DOMAIN_NAME}}`, `{{DOMAIN_INTENT}}`, `{{SCOPE_IN}}`, `{{SCOPE_OUT}}`, `{{VOICE_PARAGRAPH}}`, `{{VOCAB_TABLE}}`, `{{SOURCE_POLICY_ANSWERS}}`, `{{PAGE_TYPE_TABLE}}`, `{{GROWTH_POSTURE}}`, `{{DATE}}`) using the captured answers. If any answer is missing, do not invent a value — return to the corresponding interview step and re-ask.
 
 3. **Protocol substitution.** Load each `references/protocol-*.md` template in turn: `protocol-ingest.md`, `protocol-grow.md`, `protocol-lint.md`, `protocol-query.md`, `protocol-page-types.md`. Each template ships its own substitution table at the top — follow that table exactly. Do not reuse a marker across templates without checking that table.
 
@@ -232,16 +232,16 @@ The schema template carries 10 markers. Map each to its interview source so noth
 
 | Marker | Source |
 | --- | --- |
-| `{{DOMAIN}}` | Step 3 verbatim |
-| `{{PAGE_TYPES}}` | Step 4 final list (after accept / customize / roll-your-own) |
-| `{{SOURCE_POLICY}}` | Step 5 sub-answers a–e, formatted per the template |
-| `{{SOURCE_POSTURE}}` | Step 6 enum value |
-| `{{SCOPE}}` | Step 7 verbatim, both in-scope and out-of-scope blocks |
-| `{{VOICE}}` | Step 8 voice key |
-| `{{VOCAB}}` | Step 9 anchor → synonyms mapping |
-| `{{GROWTH}}` | Step 10 enum value |
-| `{{FRONTIERS}}` | Optional step (or empty placeholder if user declined) |
-| `{{TIMESTAMP}}` | Current time at generation step 2, ISO format |
+| `{{DOMAIN_NAME}}` | Step 3 verbatim — short noun phrase used as the H1 title |
+| `{{DOMAIN_INTENT}}` | Step 3 — 2–3 sentence intent statement: what the wiki is for and who its imagined reader is |
+| `{{SCOPE_IN}}` | Step 7 verbatim — the in-scope block |
+| `{{SCOPE_OUT}}` | Step 7 verbatim — the out-of-scope block |
+| `{{VOICE_PARAGRAPH}}` | Step 8 — voice paragraph (tone, density, formality, person, idiosyncrasies) keyed off the chosen voice |
+| `{{VOCAB_TABLE}}` | Step 9 anchor → synonyms mapping rendered as a markdown table (`term \| definition \| preferred-spelling \| aliases-to-rewrite`) |
+| `{{SOURCE_POLICY_ANSWERS}}` | Step 5 sub-answers a–e, summarized per the template |
+| `{{PAGE_TYPE_TABLE}}` | Step 4 final list (after accept / customize / roll-your-own), rendered as the page-type taxonomy table |
+| `{{GROWTH_POSTURE}}` | Step 10 — growth posture paragraph (gap-filling cadence, stop conditions) keyed off the chosen enum |
+| `{{DATE}}` | Current system date at generation, `YYYY-MM-DD` |
 
 If any source is missing at substitution time, return to that interview step and re-ask. Do not invent.
 
