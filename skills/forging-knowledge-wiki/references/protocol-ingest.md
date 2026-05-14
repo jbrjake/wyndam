@@ -1,0 +1,97 @@
+# Ingest protocol template
+
+## Contents
+
+- [When to load this file](#when-to-load-this-file)
+- [Substitution markers](#substitution-markers)
+- [TEMPLATE START](#template-start)
+- [TEMPLATE END](#template-end)
+
+## When to load this file
+
+Load this file at SKILL.md interview step 11 alongside the other protocol templates. The instantiated output lands at `<wiki>/protocols/ingest.md` and becomes the workflow the wiki executes whenever a new file appears in `raw/` or the user pastes a URL/source for ingestion. The master schema for the host wiki lives in [`references/schema-template.md`](schema-template.md); this file slots underneath it as one of the operational protocols referenced by the Operating protocols table in `<wiki>/CLAUDE.md`.
+
+## Substitution markers
+
+The skill must replace every `{{...}}` marker below with the corresponding interview answer before writing the output. Only the three markers in this table appear in the template; renaming any of them silently will break the cross-check diff in Task 7's validation step.
+
+| Marker | Maps to | Interview step |
+| --- | --- | --- |
+| `{{DOMAIN_NAME}}` | Domain name — same value substituted into the schema template's H1. Used here in the protocol's title line. | 3 |
+| `{{SOURCE_POSTURE_NOTE}}` | Paragraph emphasis-shaper based on the dominant source type. Example for a paper-heavy wiki: "Most ingests for this wiki are research papers; ingest-step 4 (discuss key takeaways) typically requires user confirmation given paper density." Web-heavy, interview-heavy, and mixed wikis get analogous shapers. | 6 |
+| `{{GROWTH_POSTURE}}` | One of `pause-per-ingest`, `batch-of-N`, or `autonomous`. Drives the Pause-or-batch behavior section. | 10 |
+
+## TEMPLATE START
+
+~~~~markdown
+# Ingest protocol — {{DOMAIN_NAME}}
+
+## Contents
+
+- [When this protocol applies](#when-this-protocol-applies)
+- [The 8-step ingest workflow](#the-8-step-ingest-workflow)
+- [Per-source-type notes](#per-source-type-notes)
+- [Pause-or-batch behavior](#pause-or-batch-behavior)
+- [Failure handling](#failure-handling)
+
+## When this protocol applies
+
+A new file lands in `raw/`, OR the user pastes a URL/source for ingestion.
+
+## The 8-step ingest workflow
+
+1. **Run source-acceptance check.** Load `protocols/source-quality.md`. Run the two-pass acceptance checklist against the source. If REJECT, stop, log the rejection in `log.md` with reason, and DO NOT save to `raw/`. If ACCEPT-WITH-FLAG, save to `raw/` with the flag captured in frontmatter. The `raw/` filename convention is `YYYY-MM-DD_<slug>.<ext>` so chronological listing matches ingest order.
+2. **Read source completely.** Don't skim. Note the actual claims, the supporting evidence, and the citation chains. If the source cites a paper that contradicts an existing wiki page, flag the citation now — step 7 will need it.
+3. **Identify affected wiki pages.** Grep `index.md` for related concepts and named entities. Compile a list of pages this source touches or contradicts. A "touch" means the source provides new evidence for, against, or alongside an existing claim. Pages with no overlap go on a separate "new-page candidates" list.
+4. **Discuss key takeaways with user.** Surface 3-5 main findings, name affected pages, ask "shall I proceed with these page edits?" — UNLESS growth-posture is `autonomous`, in which case proceed without confirmation. The takeaway format is one bullet per finding, each ending with `→ affects: [[page-a]], [[page-b]]` or `→ new page: <proposed-title>`.
+5. **Write or update the summary page in `wiki/<category>/`.** New source → new summary page. Existing source addressed elsewhere → update existing page. Use the page-type-appropriate frontmatter from `protocols/page-types.md`. Every page gets at minimum: `title`, `type`, `sources: [[raw/<filename>]]`, `created`, `updated`. Updates bump `updated` and append to `sources` rather than overwriting.
+6. **Update `index.md`.** Add the new page entry under the right category with a one-line summary. If the page is an update rather than a new entry, refresh the one-line summary in place — outdated summaries are a common silent-rot vector.
+7. **Update affected concept pages and add backlinks.** Every linker-to is responsible for the backlink — when wiki/A.md adds `[[B]]`, also edit wiki/B.md to include `[[A]]` in see-also. Contradictions get an explicit `## Disputed by` section on the page being contradicted, citing the new source; do not silently overwrite the older claim.
+8. **Append to `log.md`.** Single line: `## [YYYY-MM-DD HH:MM] ingest | <title> | <one-line summary>`. The one-line summary is the same text you wrote into `index.md` at step 6 — copy it, do not re-summarize.
+
+## Per-source-type notes
+
+{{SOURCE_POSTURE_NOTE}}
+
+The posture note above tunes step 4's confirmation threshold and step 2's reading depth. It does not override the 8-step structure; it shifts emphasis within it.
+
+## Pause-or-batch behavior
+
+Configured posture for this wiki: **{{GROWTH_POSTURE}}**.
+
+The three modes the skill supports:
+
+- **pause-per-ingest:** confirm with user at step 4 of every ingest. Highest interruption cost, highest user control. Use when ingests are rare and consequential, or when the user is still calibrating the wiki's voice.
+- **batch-of-N (default N=5):** proceed autonomously through 5 ingests, then surface a batch summary for review before continuing. The batch summary names every page touched, every backlink added, and any sources flagged at step 1. Use as the default for healthy mid-life wikis.
+- **autonomous:** proceed without confirmation; lint catches issues retroactively. Step 4 still produces an internal takeaway list (logged to `log.md`) so the trail is auditable, but no user prompt is issued. Use when the user explicitly opts in and lint cadence is high.
+
+If the configured value here is `batch-of-N` with a concrete N (e.g. `batch-of-3`), use that N. Otherwise default to 5.
+
+## Failure handling
+
+- **REJECT logging.** Append a line to `log.md` with format `## [YYYY-MM-DD HH:MM] reject | <source> | <reason>`. Do not write to `raw/`. The rejected source can be re-submitted later if the reason was situational (e.g. paywall, broken PDF) rather than substantive.
+- **Partial ingest recovery.** If step 5, 6, or 7 fails mid-way (write error, user interrupt, model context exhaustion), log the partial state in `log.md` with format `## [YYYY-MM-DD HH:MM] ingest-partial | <title> | failed at step <N> | <state>`. On the next ingest, re-check whether prior partial work needs cleanup before starting the new one. Never leave `index.md` and `wiki/` out of sync silently — a page in `wiki/` without an `index.md` entry, or vice versa, must be reconciled before the next ingest proceeds.
+- **Source-quality protocol mismatch.** If `protocols/source-quality.md` itself is missing or unreadable, refuse the ingest and surface the error to the user. Do not fall back to an inline approximation of the acceptance checklist; the protocol file is the canonical source. The fix is to restore or regenerate `protocols/source-quality.md`, then retry.
+
+## Worked example: step 4 takeaway list
+
+Given a freshly-read source on (say) pre-infusion timing, a well-formed step 4 prompt looks like:
+
+```
+3 takeaways from <source-title>:
+
+- 5-second pre-infusion at 3 bar reduces channeling on dark roasts → affects: [[pre-infusion]], [[channeling]]
+- Effect inverts on light roasts: longer pre-infusion increases sourness → new page: pre-infusion-by-roast
+- The cited 2019 study uses a single-group basket; results may not transfer → affects: [[basket-types]]
+
+Shall I proceed with these page edits?
+```
+
+If the user says yes, proceed to step 5. If the user pushes back on a specific takeaway, drop or revise it before continuing — do not commit to a page edit the user has rejected.
+~~~~
+
+## TEMPLATE END
+
+## Notes for future maintainers
+
+The 8-step count is load-bearing. Task 9 (lint protocol) inspects `log.md` lines and assumes ingest produces exactly the artifacts steps 5-8 describe (a wiki page, an `index.md` entry, backlinks on touched pages, a log line). Adding or removing a step here means updating the lint protocol's expectations. Reordering steps 1-3 is also dangerous: the source-acceptance gate must precede the read so that rejected sources do not consume model context.
