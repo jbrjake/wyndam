@@ -30,6 +30,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 ## Contents
 
 - [When this protocol applies](#when-this-protocol-applies)
+- [Active configuration](#active-configuration)
 - [Mode selection](#mode-selection)
 - [The 8-step grow workflow](#the-8-step-grow-workflow)
 - [Vocabulary derivation for step 3 queries](#vocabulary-derivation-for-step-3-queries)
@@ -47,6 +48,12 @@ Trigger phrases:
 - topic-given-with-empty-raw (the user names a topic and `raw/` is empty)
 
 If the user passes a source instead of a topic phrase, route to `protocols/ingest.md` rather than this protocol.
+
+## Active configuration
+
+**Growth posture for this wiki:** `{{GROWTH_POSTURE}}`
+
+The conditional behaviors below reference this value. When step 1 says "Confirm with user UNLESS growth-posture is autonomous", check against the value above. The same applies to step 4's cohort-plan confirmation.
 
 ## Mode selection
 
