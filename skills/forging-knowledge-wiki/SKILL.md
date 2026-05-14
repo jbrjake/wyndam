@@ -7,4 +7,310 @@ allowed-tools: Read Write Glob Grep Bash WebSearch
 
 # Forging a Knowledge Wiki
 
-(Stub — full content added in Task 15.)
+## What this skill does
+
+This skill scaffolds a Karpathy-style LLM knowledge wiki for one specific domain. You run a 10-question interview to lock down the domain, voice, scope, source policy, and growth posture, then generate a self-sufficient wiki tree at a target directory: a `CLAUDE.md` schema, six protocol files under `protocols/`, an empty `raw/` for source documents, an empty `wiki/` for pages, plus `index.md`, `log.md`, and a human-facing `README.md`. The generated wiki maintains itself afterward via its own `CLAUDE.md` — this skill exits cleanly after handoff and does not loop. One run produces one wiki.
+
+## When to use it (and when NOT)
+
+**Use it when the user wants to:**
+- Start a new knowledge base from scratch (`"new wiki"`, `"set up a wiki for X"`).
+- Build a personal second brain or a domain-specific reference repo.
+- Bootstrap a Karpathy-style LLM-maintained wiki.
+- Stand up the scaffolding before dropping source material into `raw/`.
+
+**Do NOT use it for:**
+- Editing or maintaining an existing wiki — the generated `CLAUDE.md` plus `protocols/` already drives that work.
+- One-off research tasks — use `/loop`, WebSearch, or another targeted skill.
+- Generating a single document — building a whole wiki tree to produce one page is overkill.
+- Re-bootstrapping a directory that already has a `CLAUDE.md` — refuse unless the user explicitly re-confirms.
+
+## How it works at a glance
+
+```
+$ARGUMENTS → preflight → 10-step interview (AskUserQuestion + reference files)
+           → user confirmation summary
+           → schema + protocols generation (template substitution + assembly recipe)
+           → mkdir + Write tree to target dir
+           → render tree + handoff message → exit
+```
+
+Three properties hold throughout:
+
+- **Lazy reference loading.** The 12 reference files load only when their step needs them. Step 1 loads zero files. Step 4 loads page-type-packs and (optionally) seed-research-techniques. The full source-discrimination playbook only loads at step 5 and again at generation step 4. This keeps the working context tight.
+- **No write before confirmation.** Nothing touches disk until generation step 1 (the confirmation summary) is acknowledged.
+- **No maintenance loop.** The skill exits the moment the handoff message prints. The wiki maintains itself afterward via its own `CLAUDE.md` and `protocols/`.
+
+## Required tools
+
+- **Read** — load this skill's reference files (lazy, per-step) and read the design spec when the user asks why the skill behaves a certain way.
+- **Write** — write every generated file in the wiki tree. One Write call per file; never batch.
+- **Glob** — discover existing files in the target directory before writing. Used at step 2 to detect a `CLAUDE.md` collision and at the end of generation step 7 to confirm every expected file is on disk.
+- **Grep** — verify wikilink targets exist after generation by grepping `<target>` for each `[[link]]` token; cross-check page-type-pack trigger phrases against the user's domain answer at step 4.
+- **Bash** — `mkdir -p` at generation step 6 for the directory structure; final `tree` (or `find -maxdepth 3`) at handoff to render the result.
+- **WebSearch** — used by the *generated* wiki's `protocols/grow.md` at runtime. The interview itself only calls WebSearch once, optionally, at step 4 for a small preview to validate the page-type-pack suggestion. If WebSearch is unavailable, skip the preview cleanly per the failure mode table.
+- **AskUserQuestion** (built-in) — every interview step that has discrete options (steps 4, 6, 8, 10, plus the optional frontiers prompt) uses this. Open-prompt steps (3, 5 sub-questions, 7, 9) use a normal user-input turn.
+
+## The 10-step interview
+
+Throughout the interview, load `references/domain-tuning-interview.md` for the canonical question phrasing. Other reference files load on-demand as called out below.
+
+### Step 1 — Preflight
+
+**Goal:** know what the user gave you and what is still missing.
+
+Parse `$ARGUMENTS`. Three cases:
+
+- Looks like a path (contains `/`, `~`, or a known directory prefix) → candidate target directory; still need a domain phrase.
+- Looks like a topic phrase (free text) → candidate domain; still need a target directory.
+- Empty → ask for both at once.
+
+Do not proceed until you have at least a candidate domain phrase. Hold the candidate path in working memory; do not write anything yet.
+
+*References loaded:* none yet.
+
+### Step 2 — Confirm target directory
+
+**Goal:** lock the write target before anything else.
+
+Default to `./<slug-of-domain>`, lowercased and dash-separated. Use Glob to check `<target>/CLAUDE.md`. Three outcomes:
+
+- Path is empty or does not exist → confirm with the user and continue.
+- Path exists but no `CLAUDE.md` → confirm with the user that adding wiki files alongside their content is OK.
+- `CLAUDE.md` exists → refuse. Require the user to type an explicit overwrite phrase (for example, `overwrite <slug>`) before continuing. Do not soften this check.
+
+If you cannot write to the directory at all, abort with a clear error. Never proceed past this step on a path you cannot reach.
+
+*References loaded:* none.
+
+### Step 3 — Domain capture
+
+**Goal:** get the canonical domain statement that lands in the schema verbatim.
+
+Ask the question from `references/domain-tuning-interview.md` Step 3. Store the answer exactly as the user wrote it — this string substitutes into the `{{DOMAIN}}` marker of `schema-template.md`, into the bootstrap line of `log.md`, and into the README. If the answer is one or two words, ask one follow-up to expand into a sentence. If it is empty, re-prompt with a concrete example; never infer.
+
+*References loaded:* `references/domain-tuning-interview.md`.
+
+### Step 4 — Page-type pack
+
+**Goal:** pick a starter taxonomy of page types so the wiki has a shape from day one.
+
+Load `references/page-type-packs.md`. Walk each pack's trigger phrases against the user's domain answer (case-insensitive). Score by phrase hits; if two packs tie, apply the tie-breaker rule documented at the top of `page-type-packs.md`. If the optional preview research is on, fire a single WebSearch using the query design in `references/seed-research-techniques.md` to confirm the pack matches what people actually publish in this domain — stop the moment the diversification rule is met or three results agree, whichever comes first.
+
+Present three options via AskUserQuestion: accept the suggested pack, customize it (add or drop page types), or roll your own from scratch. Store the final list of page types and which pack they came from — both the schema and the page-types protocol need this.
+
+*References loaded:* `references/page-type-packs.md`, optionally `references/seed-research-techniques.md`.
+
+### Step 5 — Source policy
+
+**Goal:** define what counts as a trustworthy source for this domain. The source-quality protocol cannot be assembled without this.
+
+Load `references/source-discrimination.md`. Identify the catalogs in Part 2 that match the chosen pack via the pack→catalog mapping at the top of the source-discrimination file. Surface those catalogs to the user as starting points, not as defaults — the user picks.
+
+Run sub-questions (a) through (e) from `references/domain-tuning-interview.md` Step 5. Capture every answer; do not collapse them into a single paragraph. Each sub-answer maps to a different injection point in the assembled `protocol-source-quality.md`.
+
+*References loaded:* `references/source-discrimination.md`, `references/domain-tuning-interview.md`.
+
+### Step 6 — Source posture
+
+**Goal:** decide how aggressively the wiki elevates indie or non-mainstream sources over institutional ones.
+
+Ask Step 6 from the interview file. Store the choice as one of the documented enum values (institutional-first, balanced, indie-elevating). Do not invent a fourth option. The choice gates which Part 5 elevation patterns from `source-discrimination.md` get copied into the assembled source-quality protocol — institutional-first copies the conservative pattern set, indie-elevating copies the full set, balanced copies the middle subset.
+
+### Step 7 — Scope guardrails
+
+**Goal:** capture the in-scope / out-of-scope boundary in the user's own words.
+
+Open prompt per interview file Step 7. Two questions: what is in scope, what is explicitly out. Store both answers verbatim and substitute them unchanged into the schema's scope section. Do not paraphrase, do not "improve" the wording, do not add bullet structure the user did not write. If the answer is unclear, ask one follow-up; do not rewrite. The lint protocol later checks new pages against this boundary, so the wording matters.
+
+### Step 8 — Voice
+
+**Goal:** lock the prose voice that every wiki page must follow.
+
+Ask Step 8 from the interview file. The four options each ship with a short style sample — show the samples in full, do not summarize them. The user picks one. Store the chosen voice key (it is a short identifier like `terse-technical` or `narrative-essayist`, defined in the interview file).
+
+Both the schema and `protocol-page-types.md` reference this key when generating new pages. The lint protocol uses it to flag pages that drift from the voice.
+
+### Step 9 — Vocabulary anchors
+
+**Goal:** capture the canonical terms the wiki should always use, and the synonyms it should normalize against them.
+
+Open prompt per interview file Step 9. Aim for 5–10 anchor terms; if the user offers fewer, accept it (do not pad). For each anchor, ask whether there are competing synonyms in the field — store both. The result is a small mapping like `{anchor: [synonym1, synonym2]}` that the ingest and lint protocols use to normalize incoming material.
+
+Never invent canonical vocabulary the user did not approve, even if a synonym seems "obviously" wrong. The user owns the wiki's language.
+
+### Step 10 — Growth posture
+
+**Goal:** decide how the wiki expands when new material arrives.
+
+Three options per interview file Step 10 (conservative, balanced, aggressive — exact phrasing in the interview file, with descriptions of what each means in practice). Store the choice. The `protocol-grow.md` template branches on this value:
+
+- conservative → grow only when new sources back a new claim with high confidence.
+- balanced → grow when new sources back a claim with moderate confidence; flag for review.
+- aggressive → grow eagerly; lint sweeps catch low-confidence claims later.
+
+### Optional — Frontiers
+
+If the user opts in (per the interview file's Optional section), capture a short list of "open questions" or "known unknowns" the wiki should track. These get written to `frontiers.md` at the wiki root. If the user declines, skip cleanly — do not generate the file.
+
+### Worked example — what a single run looks like
+
+A concrete call to anchor the flow. The user runs `/forging-knowledge-wiki "espresso extraction"`.
+
+- **Step 1.** `$ARGUMENTS` is `"espresso extraction"`. That looks like a topic phrase, not a path. Candidate domain: `espresso extraction`. Candidate path: `./espresso-extraction`.
+- **Step 2.** Glob shows no `./espresso-extraction/CLAUDE.md`. Confirm path with the user.
+- **Step 3.** Load interview file. Ask Step 3. User answers: `"the science and craft of pulling espresso shots — grind, dose, pressure, temperature, taste"`. Stored verbatim.
+- **Step 4.** Load page-type-packs. Trigger phrases for the `craft-domain` pack (coffee, brewing, fermentation, baking) match. Optional WebSearch preview confirms common page types in espresso writing. AskUserQuestion: user accepts.
+- **Step 5.** Load source-discrimination. The pack→catalog map points at the food-and-craft catalogs. Surface them. Run sub-questions a–e; user names a few trusted publications and a roaster's blog.
+- **Steps 6–10.** Source posture: balanced. Scope: in = extraction physics, taste outcomes; out = espresso machine repair. Voice: technical-with-tasting-notes. Vocab: dose, yield, ratio, channeling, pre-infusion. Growth: balanced.
+- **Optional.** User adds two frontier questions about pressure profiling.
+- **Generation.** Confirmation summary echoes everything. User confirms. Schema, five protocols, source-quality assembly, Obsidian check, mkdir, writes, gitkeeps, index/log/README. Tree rendered. Handoff message points at `raw/` and the `grow this wiki on <topic>` invocation. Exit.
+
+The resulting tree looks like:
+
+```
+espresso-extraction/
+├── CLAUDE.md
+├── README.md
+├── frontiers.md
+├── index.md
+├── log.md
+├── protocols/
+│   ├── grow.md
+│   ├── ingest.md
+│   ├── lint.md
+│   ├── page-types.md
+│   ├── query.md
+│   └── source-quality.md
+├── raw/
+│   └── .gitkeep
+└── wiki/
+    └── .gitkeep
+```
+
+Total run: roughly 10 user turns, ~12 reference reads, one confirmation, then the writes.
+
+## Generation phase (step 11)
+
+Execute these in order. Do not skip a step. Do not reorder. Each step's output is the next step's input.
+
+1. **Confirmation.** Render the confirmation summary defined in `references/domain-tuning-interview.md` (Confirmation Summary section). It echoes every captured answer back to the user in a single block. Wait for an explicit confirm before any file is touched. If the user wants to revise an answer, jump back to that step and re-run only that question.
+
+2. **Schema substitution.** Load `references/schema-template.md`. Substitute all 10 markers (`{{DOMAIN}}`, `{{PAGE_TYPES}}`, `{{SOURCE_POLICY}}`, `{{SOURCE_POSTURE}}`, `{{SCOPE}}`, `{{VOICE}}`, `{{VOCAB}}`, `{{GROWTH}}`, `{{FRONTIERS}}`, `{{TIMESTAMP}}`) using the captured answers. If any answer is missing, do not invent a value — return to the corresponding interview step and re-ask.
+
+3. **Protocol substitution.** Load each `references/protocol-*.md` template in turn: `protocol-ingest.md`, `protocol-grow.md`, `protocol-lint.md`, `protocol-query.md`, `protocol-page-types.md`. Each template ships its own substitution table at the top — follow that table exactly. Do not reuse a marker across templates without checking that table.
+
+4. **Source-quality protocol assembly.** `protocol-source-quality.md` is not a single template — it is a recipe. Follow it:
+   - Load `references/source-discrimination.md`.
+   - Copy Parts 4, 5, and 6 verbatim into the output.
+   - Copy the Part 2 catalogs that match the chosen pack (use the pack→catalog mapping at the top of `source-discrimination.md`).
+   - Copy the AI-slop and bad-faith subsections from Part 3 unconditionally.
+   - Copy the disinfo and astroturf subsections from Part 3 only if the domain calls for them (politics, public health, security, finance — see the trigger list in the recipe).
+   - Inject the user's Step 5 sub-answers (a–e) into the marked policy slots.
+   - Apply Part 5 elevation patterns gated by the Step 6 source posture.
+
+5. **Obsidian compliance check.** Load `references/obsidian-conventions.md`. Verify two things on the generated `CLAUDE.md` (and on every protocol file): the frontmatter matches the documented standard, and every wikilink uses the documented `[[target]]` or `[[target|alias]]` syntax. Fix violations before any write hits disk.
+
+6. **Create directories.** Run `mkdir -p <target>/raw <target>/wiki <target>/protocols` via Bash. Verify each directory exists before writing into it.
+
+7. **Write files.** Use Write to create, in this order:
+   - `<target>/CLAUDE.md` — the substituted schema.
+   - `<target>/protocols/ingest.md`, `grow.md`, `lint.md`, `query.md`, `page-types.md`, `source-quality.md` — the substituted protocols.
+   - `<target>/frontiers.md` — only if the user opted in at the optional step.
+
+   If any Write fails, stop and surface the failure. Do not partial-bootstrap.
+
+8. **Pin empty dirs.** Write `.gitkeep` to `<target>/raw/.gitkeep` and `<target>/wiki/.gitkeep` so version control retains the empty directories.
+
+9. **Initialize logs.** Write `<target>/index.md` with a single starter heading (`# Index`) and an empty unordered list. Write `<target>/log.md` with one entry: `## [YYYY-MM-DD HH:MM] bootstrap | wiki initialized for <domain> | <one-line domain intent>`. Use the actual current timestamp; do not leave the placeholder.
+
+10. **Human README.** Write `<target>/README.md` for a human visitor (not for the LLM). Three short paragraphs: what this wiki is, who it is for, how to use it (point to `CLAUDE.md` for the LLM-facing schema and to `protocols/` for the workflow definitions).
+
+### Substitution markers — quick reference
+
+The schema template carries 10 markers. Map each to its interview source so nothing is missed:
+
+| Marker | Source |
+| --- | --- |
+| `{{DOMAIN}}` | Step 3 verbatim |
+| `{{PAGE_TYPES}}` | Step 4 final list (after accept / customize / roll-your-own) |
+| `{{SOURCE_POLICY}}` | Step 5 sub-answers a–e, formatted per the template |
+| `{{SOURCE_POSTURE}}` | Step 6 enum value |
+| `{{SCOPE}}` | Step 7 verbatim, both in-scope and out-of-scope blocks |
+| `{{VOICE}}` | Step 8 voice key |
+| `{{VOCAB}}` | Step 9 anchor → synonyms mapping |
+| `{{GROWTH}}` | Step 10 enum value |
+| `{{FRONTIERS}}` | Optional step (or empty placeholder if user declined) |
+| `{{TIMESTAMP}}` | Current time at generation step 2, ISO format |
+
+If any source is missing at substitution time, return to that interview step and re-ask. Do not invent.
+
+## Handoff (steps 12–13)
+
+Render the resulting tree with Bash. Prefer `tree <target> -L 3 -a` if available; fall back to `find <target> -maxdepth 3 -print | sort`. Show the tree to the user verbatim — it is proof of work.
+
+Then print a short "what to do next" paragraph covering the two real next moves:
+
+1. Drop source documents (PDFs, web pages, notes) into `<target>/raw/`. The next time the user runs the wiki's ingest workflow, those sources get processed into pages under `wiki/`.
+2. Open Claude Code with `<target>` as the working directory and ask `"grow this wiki on <topic>"`. That invokes the generated `protocols/grow.md`, which handles seed research, source vetting, and page creation autonomously.
+
+**Exit cleanly.** The skill does **not** enter a maintenance loop, does **not** poll the wiki, and does **not** monitor `raw/` for new files. The generated `CLAUDE.md` is the single point of control from this point on. Any further work happens inside the wiki directory under its own schema and protocols, not under this skill.
+
+## Hard rules (do these every time)
+
+- Never write outside the target directory the user confirmed at step 2.
+- Never overwrite an existing `CLAUDE.md` without explicit re-confirmation.
+- Never make a substitution if the corresponding interview answer is missing — re-ask the step instead.
+- Never invent canonical vocabulary the user did not approve.
+- Never skip the source-policy step (step 5). The source-quality protocol is non-optional.
+- Never claim a generated wiki page is sourced when no `raw/` document backs the claim.
+- Never proceed past step 1 if the target directory does not exist or cannot be written to.
+
+### Concrete anti-patterns
+
+These behaviors fail the skill even when the rules above are technically followed:
+
+- Asking all 10 interview questions in one batch. Each step is a separate AskUserQuestion call so the user can revise mid-flow.
+- Auto-suggesting a page-type pack with no preview research and no tie-breaker. Show your work.
+- Treating Step 7 (scope) as a chance to "improve" the user's wording. Substitute verbatim.
+- Skipping generation step 5 (Obsidian compliance) because the templates "should" be valid. Verify every time.
+- Writing files before generation step 1 (the confirmation summary) is acknowledged.
+
+## Failure modes and recovery
+
+| Scenario | Response |
+| --- | --- |
+| Target dir collision (`CLAUDE.md` already present) | Refuse the run. Show the user the path of the existing `CLAUDE.md` and require an explicit `--force`-style confirmation phrase at step 2 before any write proceeds. Do not soften the prompt. |
+| Empty domain answer at step 3 | Re-prompt with a concrete clarification example drawn from the page-type-packs trigger list. Do not infer a domain from `$ARGUMENTS` alone. |
+| No internet during step 4 (preview research) | Skip the auto-suggest preview entirely. Present the full pack list to the user and offer the free-form taxonomy option. Note in `log.md` that the preview was skipped. |
+| WebSearch unavailable during a later grow run (handled by generated wiki) | The generated `protocols/grow.md` instructs the wiki to fall back to anchored / augment-only modes — never fabricate. This is a property of the generated wiki, not this skill, but verify the fallback language is intact in `protocol-grow.md` before writing it. |
+| Malformed page-type pack from user customization | Validate the structure (each entry needs a name, a one-line description, and at least one trigger phrase). Re-ask the step if invalid. Do not "fix" the user's input silently. |
+| Reference file missing or unreadable | Refuse to proceed. Surface exactly which file is missing, suggest re-installing the plugin, and offer to abort the run. Never substitute a missing reference with an invented one. |
+
+## Reference files (lazy-loaded)
+
+Progressive disclosure is the rule. Load each file only at the step that needs it; do not pre-load. The table below mirrors the file structure exactly — 12 files, no more, no less.
+
+| File | Contains | Loaded when |
+| --- | --- | --- |
+| `references/domain-tuning-interview.md` | Question banks for all 10 interview steps, plus the optional frontiers prompt and the confirmation summary template | Throughout the interview, as each step needs precise question phrasing |
+| `references/page-type-packs.md` | 8 starter page-type taxonomies with trigger phrases and a tie-breaker rule | Step 4, when matching domain to pack |
+| `references/source-discrimination.md` | Master playbook for source quality + indie elevation; six parts including catalogs, slop detection, and elevation patterns | Step 5, then again during generation step 4 (to assemble protocol-source-quality.md) |
+| `references/schema-template.md` | Master template for `<wiki>/CLAUDE.md` with 10 substitution markers | Generation step 2 |
+| `references/protocol-ingest.md` | Template for `<wiki>/protocols/ingest.md` (intake of `raw/` material) | Generation step 3 |
+| `references/protocol-grow.md` | Template for `<wiki>/protocols/grow.md` (autonomous expansion) | Generation step 3 |
+| `references/protocol-lint.md` | Template for `<wiki>/protocols/lint.md` (consistency + drift checks) | Generation step 3 |
+| `references/protocol-query.md` | Template for `<wiki>/protocols/query.md` (in-wiki search and answer) | Generation step 3 |
+| `references/protocol-page-types.md` | Template for `<wiki>/protocols/page-types.md` (page-shape definitions) | Generation step 3 |
+| `references/protocol-source-quality.md` | Recipe + template for `<wiki>/protocols/source-quality.md` | Generation step 4 (assembly recipe) |
+| `references/obsidian-conventions.md` | Wikilinks, frontmatter, Dataview patterns | Generation step 5 (verification) |
+| `references/seed-research-techniques.md` | Auto-research query design + diversification + stop conditions | Step 4 (optional preview research) |
+
+## What this skill deliberately does NOT do
+
+- **Ongoing ingest / lint / query maintenance.** Handled by the generated wiki's own `CLAUDE.md` and the protocols under `<target>/protocols/`, not by this plugin. Once the handoff message prints, this skill has no further role.
+- **Cross-wiki linking.** This scaffolder assumes one wiki per directory. If the user wants multiple linked wikis, they bootstrap each one separately and link manually.
+- **Graph view generation.** Obsidian provides this natively against the wiki's wikilink structure. The skill writes correct wikilinks; the visualization is the editor's job.
+- **Multi-wiki search.** Out of scope for v1. Search happens inside one wiki at a time via the generated `protocols/query.md`.
+
+When in doubt, refer to docs/superpowers/specs/2026-05-13-knowledge-wiki-skill-design.md for the design rationale, and docs/superpowers/plans/2026-05-13-knowledge-wiki-forge-skill.md for the implementation history.
