@@ -1,7 +1,7 @@
 ---
 id: wy-hx63hp3
 title: Delete the paraphrase instruction at protocol-grow.md:92
-status: open
+status: done
 labels: [p0]
 verify: contains skills/forging-knowledge-wiki/references/protocol-grow.md /quote load-bearing claims verbatim/
 docs:
@@ -37,3 +37,5 @@ One-line fix, highest damage-to-effort ratio on the punchlist.
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-08-19T19:29Z open→doing — claimed by Jon Rubin
+- 2026-08-19T19:30Z doing→done — verify exit 0 @ af204b6+2

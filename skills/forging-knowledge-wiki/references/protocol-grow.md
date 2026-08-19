@@ -89,7 +89,7 @@ The selected mode is recorded in `log.md` at step 1 so the audit trail shows whi
 5. **Write pages one at a time.** For each page in cohort order:
    - Read all relevant raw sources end-to-end.
    - Write `wiki/<category>/<slug>.md` with the required frontmatter from `protocols/page-types.md`.
-   - Use canonical vocabulary from `CLAUDE.md`; rewrite source language into the wiki's voice rather than quoting verbatim.
+   - Canonical vocabulary from `CLAUDE.md` for the wiki's own prose; **quote load-bearing claims verbatim** — character-exact, attributed, with a locus (`p.12`, `§Results ¶3`). Cleaned up is not a quote. Paraphrase only as labeled commentary in `## Wiki framing`, never as source content.
    - Insert `[[wikilinks]]` to existing pages — verify with grep first that the target page actually exists. Do not link to pages that have not been written yet; queue those links for the next cohort.
    - Cross-add backlinks: every page linked-to gets a reciprocal `[[<new-page>]]` in its see-also section.
    - Update `index.md` with the new entry and one-line summary.
