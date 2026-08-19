@@ -188,6 +188,7 @@ espresso-extraction/
 ├── raw/              # artifacts only — bytes from outside the model
 │   └── .gitkeep
 ├── scripts/
+│   ├── evidence-gate.py    # same checks, as a PreToolUse hook
 │   └── evidence-lint.py
 └── wiki/
     └── .gitkeep
@@ -216,12 +217,15 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 5. **Obsidian compliance check.** Load `references/obsidian-conventions.md`. Verify two things on the generated `CLAUDE.md` (and on every protocol file): the frontmatter matches the documented standard, and every wikilink uses the documented `[[target]]` or `[[target|alias]]` syntax. Fix violations before any write hits disk.
 
-6. **Create directories.** Run `mkdir -p <target>/raw <target>/notes <target>/wiki <target>/protocols <target>/scripts` via Bash. Verify each directory exists before writing into it. `raw/` holds artifacts only, `notes/` holds model-authored commentary, `scripts/` holds the generated `evidence-lint.py`.
+6. **Create directories.** Run `mkdir -p <target>/raw <target>/notes <target>/wiki <target>/protocols <target>/scripts <target>/.claude` via Bash. Verify each directory exists before writing into it. `raw/` holds artifacts only, `notes/` holds model-authored commentary, `scripts/` holds the generated `evidence-lint.py`.
 
 7. **Write files.** Use Write to create, in this order:
    - `<target>/CLAUDE.md` — the substituted schema.
    - `<target>/protocols/evidence.md`, `ingest.md`, `grow.md`, `lint.md`, `query.md`, `page-types.md`, `source-quality.md` — the substituted protocols.
    - `<target>/frontiers.md` — only if the user opted in at the optional step.
+
+   - `<target>/scripts/evidence-lint.py` and `<target>/scripts/evidence-gate.py` — copied **verbatim** from `assets/`. No substitution: they are domain-agnostic and must stay byte-identical across wikis so a fix reaches every one of them.
+   - `<target>/.claude/settings.json` — registers `evidence-gate.py` as a `PreToolUse` hook on `Write|Edit`, per the header comment in that file.
 
    If any Write fails, stop and surface the failure. Do not partial-bootstrap.
 
@@ -311,6 +315,8 @@ Progressive disclosure is the rule. Load each file only at the step that needs i
 | `references/protocol-source-quality.md` | Recipe + template for `<wiki>/protocols/source-quality.md` | Generation step 4 (assembly recipe) |
 | `references/obsidian-conventions.md` | Wikilinks, frontmatter, Dataview patterns | Generation step 5 (verification) |
 | `references/seed-research-techniques.md` | Auto-research query design + diversification + stop conditions | Step 4 (optional preview research) |
+
+Separately, `assets/` holds two executables — `evidence-lint.py` and `evidence-gate.py`. They are never loaded into context and never substituted; generation step 7 copies them verbatim into `<target>/scripts/`.
 
 ## What this skill deliberately does NOT do
 

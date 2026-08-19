@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""Mechanical enforcement of the evidence contract (protocols/evidence.md).
+
+Copied verbatim into <wiki>/scripts/evidence-lint.py at generation — no
+substitution markers, nothing domain-specific. Standard library only.
+
+    python3 scripts/evidence-lint.py [--root .] [--quiet]
+
+Exit 0 when there are no Errors, 1 when there are. protocols/lint.md invokes
+this rather than describing the checks: a check described in prose is a check
+that runs when the model feels like it.
+
+Checks, by the precondition each one enforces:
+
+  P1  sources: paths exist, are non-empty, are not .md, and are never notes/
+  P1  every raw/*.md has a non-.md sibling artifact  (ungrounded-raw)
+  P1  every [[raw/...]] resolves by full path, never by basename guess
+  P2  every cited artifact has a .prov.yml whose bytes + sha256 match now
+  P3  every quoted string attributed to [[raw/X]] appears in X's text layer
+  P3  every line locus resolves inside that text layer
+  P6  a page making a negative or closing claim carries "## Search declared"
+  --  no NEEDS-FETCH / NEEDS-ARTIFACT marker survives in a shipped page
+  --  size ceilings, blocking, in every posture
+"""
+
+import argparse
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+PAGE_WARN_LINES, PAGE_ERROR_LINES = 400, 600
+ROOT_WARN_BYTES, ROOT_ERROR_BYTES = 50_000, 100_000
+ROOT_FILES = ("index.md", "log.md", "frontiers.md", "CLAUDE.md")
+TEXT_SUFFIXES = {".txt", ".md", ".html", ".htm", ".csv", ".json", ".xml"}
+MIN_QUOTE_LEN = 25
+QUOTE_RE = re.compile(r'"([^"\n]{%d,})"|“([^”\n]{%d,})”'
+                      % (MIN_QUOTE_LEN, MIN_QUOTE_LEN))
+RAWLINK_RE = re.compile(r"\[\[(raw/[^\]|#]+)")
+ANYLINK_RE = re.compile(r"\[\[((?:raw|notes)/[^\]|#]+)")
+LOCUS_RE = re.compile(r"\bline[s]?\s+(\d+)(?:\s*-\s*(\d+))?", re.I)
+NEGATION_RE = re.compile(
+    r"\b(no evidence (?:that|for|of)|ruled out|is retired|has been retired|"
+    r"adequately covered|question is resolved|nothing supports)\b", re.I)
+MARKER_RE = re.compile(r"\bNEEDS-(?:FETCH|ARTIFACT)\b")
+
+
+class Report:
+    """Always emits all three severity headers, even when empty — a check that
+    produces no evidence of having run is indistinguishable from one that
+    never ran."""
+
+    def __init__(self):
+        self.errors, self.warnings, self.notes = [], [], []
+
+    def error(self, where, msg):
+        self.errors.append((where, msg))
+
+    def warn(self, where, msg):
+        self.warnings.append((where, msg))
+
+    def note(self, where, msg):
+        self.notes.append((where, msg))
+
+    def render(self):
+        out = []
+        for title, items in (("Errors (must-fix)", self.errors),
+                             ("Warnings (should-fix)", self.warnings),
+                             ("Notes (consider)", self.notes)):
+            out.append("### %s\n" % title)
+            if items:
+                out.extend("- `%s` — %s" % (w, m) for w, m in items)
+            else:
+                out.append("- none")
+            out.append("")
+        out.append("%d error(s), %d warning(s), %d note(s)"
+                   % (len(self.errors), len(self.warnings), len(self.notes)))
+        return "\n".join(out)
+
+
+def frontmatter(text):
+    """Minimal YAML front-matter reader. Returns {key: [values]} for the keys
+    this script cares about; deliberately not a YAML parser."""
+    if not text.startswith("---"):
+        return {}
+    end = text.find("\n---", 3)
+    if end == -1:
+        return {}
+    fields, key = {}, None
+    for line in text[3:end].splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if re.match(r"^\S+\s*:", line):
+            key, _, rest = line.partition(":")
+            key = key.strip()
+            fields[key] = []
+            rest = rest.strip()
+            if rest:
+                inner = rest[1:-1] if rest.startswith("[") else rest
+                fields[key] += [v.strip().strip("\"'") for v in inner.split(",")
+                                if v.strip()]
+        elif key and line.lstrip().startswith("-"):
+            fields[key].append(line.lstrip()[1:].strip().strip("\"'"))
+    return fields
+
+
+def cited_path(value):
+    """`[[raw/x.pdf]]`, `"raw/x.pdf"`, `raw/x.pdf` all name the same path."""
+    v = value.strip().strip("\"'")
+    m = re.match(r"\[\[([^\]|#]+)", v)
+    return (m.group(1) if m else v).strip()
+
+
+def normalize(s):
+    """Collapse whitespace runs so a quote that wrapped across lines in the
+    extracted text still matches. Everything else stays byte-exact."""
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def text_layer(root, artifact):
+    """The readable form of an artifact: itself if it is text, else its
+    deterministic extract (X.pdf.txt, then X.txt)."""
+    p = root / artifact
+    if p.suffix.lower() in TEXT_SUFFIXES:
+        return p if p.is_file() else None
+    for cand in (p.with_suffix(p.suffix + ".txt"), p.with_suffix(".txt")):
+        if cand.is_file():
+            return cand
+    return None
+
+
+_CACHE = {}
+
+
+def read(p):
+    if p not in _CACHE:
+        try:
+            _CACHE[p] = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            _CACHE[p] = ""
+    return _CACHE[p]
+
+
+def check_sizes(root, rep):
+    for page in sorted((root / "wiki").rglob("*.md")):
+        n = len(read(page).splitlines())
+        rel = page.relative_to(root)
+        if n >= PAGE_ERROR_LINES:
+            rep.error(rel, "%d lines, over the %d ceiling — blocks the next "
+                           "cohort; split along existing H2s"
+                      % (n, PAGE_ERROR_LINES))
+        elif n >= PAGE_WARN_LINES:
+            rep.warn(rel, "%d lines, approaching the %d ceiling"
+                     % (n, PAGE_ERROR_LINES))
+    for name in ROOT_FILES:
+        f = root / name
+        if not f.is_file():
+            continue
+        size = f.stat().st_size
+        if size >= ROOT_ERROR_BYTES:
+            rep.error(name, "%d bytes, over the %d ceiling — rotate or "
+                            "regenerate" % (size, ROOT_ERROR_BYTES))
+        elif size >= ROOT_WARN_BYTES:
+            rep.warn(name, "%d bytes, approaching the %d ceiling"
+                     % (size, ROOT_ERROR_BYTES))
+
+
+def check_ungrounded_raw(root, rep):
+    raw = root / "raw"
+    for md in sorted(raw.rglob("*.md")):
+        stem = md.with_suffix("")
+        siblings = [s for s in stem.parent.glob(stem.name + ".*")
+                    if s.suffix.lower() != ".md" and s.suffix != ".yml"]
+        rel = md.relative_to(root)
+        if siblings:
+            rep.warn(rel, "prose in raw/ — belongs in notes/; the artifact "
+                          "beside it is what may be cited")
+        else:
+            rep.error(rel, "UNGROUNDED: no non-.md sibling artifact. If you "
+                           "wrote it, it is not raw")
+
+
+def check_sidecar(root, artifact, rep, where):
+    p = root / artifact
+    side = p.with_suffix(p.suffix + ".prov.yml")
+    if not side.is_file():
+        rep.error(where, "cited artifact `%s` has no %s — a missing sidecar "
+                         "is a forged artifact, not a paperwork lapse"
+                  % (artifact, side.name))
+        return
+    fields = frontmatter("---\n" + read(side) + "\n---\n")
+    declared_bytes = next(iter(fields.get("bytes", [])), None)
+    declared_hash = next(iter(fields.get("sha256", [])), None)
+    actual_bytes = p.stat().st_size
+    if declared_bytes and declared_bytes.isdigit() and \
+            int(declared_bytes) != actual_bytes:
+        rep.error(where, "`%s` is %d bytes, sidecar declares %s — the file "
+                         "changed since custody was recorded"
+                  % (artifact, actual_bytes, declared_bytes))
+    if declared_hash and not declared_hash.endswith("…"):
+        actual = hashlib.sha256(p.read_bytes()).hexdigest()
+        if actual != declared_hash:
+            rep.error(where, "`%s` sha256 mismatch — sidecar says %s, file "
+                             "hashes to %s" % (artifact, declared_hash[:12],
+                                               actual[:12]))
+
+
+def check_page(root, page, rep, text=None):
+    """`text` overrides what is on disk, so the PreToolUse gate can check a
+    page before it is written rather than after."""
+    rel = page.relative_to(root)
+    if text is None:
+        text = read(page)
+    fields = frontmatter(text)
+
+    for entry in fields.get("sources", []):
+        path = cited_path(entry)
+        if not path:
+            continue
+        target = root / path
+        if path.startswith("notes/"):
+            rep.error(rel, "sources: names `%s` — a note is never a source"
+                      % path)
+        elif not target.exists():
+            rep.error(rel, "sources: names `%s`, which is not on disk" % path)
+        elif target.stat().st_size == 0:
+            rep.error(rel, "sources: names `%s`, which is empty" % path)
+        elif target.suffix.lower() == ".md":
+            rep.error(rel, "sources: names `%s` — a .md under raw/ is not an "
+                           "artifact" % path)
+        else:
+            check_sidecar(root, path, rep, rel)
+
+    for m in MARKER_RE.finditer(text):
+        rep.error(rel, "%s marker in a shipped page — the page is what lies "
+                       "in the interval" % m.group(0))
+
+    if NEGATION_RE.search(text) and "## Search declared" not in text:
+        rep.error(rel, "negative or closing claim with no `## Search "
+                       "declared` block naming what was not searched")
+
+    for line_no, line in enumerate(text.splitlines(), 1):
+        links = RAWLINK_RE.findall(line)
+        for link in ANYLINK_RE.findall(line):
+            if not (root / link).exists():
+                basename = Path(link).name
+                found = [p for p in root.rglob(basename) if p.is_file()] or \
+                        [p for p in root.rglob(basename + ".*")
+                         if p.is_file() and p.suffix != ".yml"]
+                hint = " (a file with that basename exists at `%s` — full "\
+                       "path or fail)" % found[0].relative_to(root) \
+                       if found else ""
+                rep.error("%s:%d" % (rel, line_no),
+                          "`[[%s]]` does not resolve%s" % (link, hint))
+        if not links:
+            continue
+        quotes = [q or c for q, c in QUOTE_RE.findall(line)]
+        for artifact in links:
+            layer = text_layer(root, artifact)
+            if layer is None:
+                if quotes:
+                    rep.note("%s:%d" % (rel, line_no),
+                             "no text layer for `%s` — quotes here cannot be "
+                             "checked; add the extract" % artifact)
+                continue
+            haystack = normalize(read(layer))
+            for q in quotes:
+                if normalize(q) not in haystack:
+                    rep.error("%s:%d" % (rel, line_no),
+                              "quote attributed to `%s` is not in it: \"%s…\""
+                              % (artifact, q[:60]))
+            n_lines = len(read(layer).splitlines())
+            for start, end in LOCUS_RE.findall(line):
+                for num in (start, end):
+                    if num and int(num) > n_lines:
+                        rep.error("%s:%d" % (rel, line_no),
+                                  "locus line %s exceeds `%s` (%d lines)"
+                                  % (num, layer.relative_to(root), n_lines))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--root", default=".", help="wiki root (default: cwd)")
+    ap.add_argument("--quiet", action="store_true",
+                    help="print only the summary line")
+    args = ap.parse_args()
+    root = Path(args.root).resolve()
+
+    rep = Report()
+    check_sizes(root, rep)
+    if (root / "raw").is_dir():
+        check_ungrounded_raw(root, rep)
+    for page in sorted((root / "wiki").rglob("*.md")):
+        check_page(root, page, rep)
+
+    text = rep.render()
+    print(text.splitlines()[-1] if args.quiet else text)
+    return 1 if rep.errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

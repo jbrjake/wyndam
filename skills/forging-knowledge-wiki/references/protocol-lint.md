@@ -28,6 +28,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 ## Contents
 
 - [When this protocol applies](#when-this-protocol-applies)
+- [Run the script first](#run-the-script-first)
 - [Check 1 — size ceilings](#check-1--size-ceilings)
 - [What lint finds](#what-lint-finds)
 - [Epistemic-hygiene pass](#epistemic-hygiene-pass)
@@ -43,9 +44,23 @@ Three triggers fire this protocol:
 - On demand from the user — phrases like "lint the wiki", "check for issues", "audit".
 - Periodically — recommended weekly for active wikis. A scheduled lint catches drift that accumulates between explicit triggers.
 
+## Run the script first
+
+Every lint run begins with:
+
+```sh
+python3 scripts/evidence-lint.py
+```
+
+It enforces the evidence contract mechanically: quote-grep against the cited artifact, ungrounded-raw detection, `sources:` resolution, sidecar `bytes`/`sha256` integrity, full-path link resolution, locus bounds, surviving `NEEDS-FETCH` markers, the `## Search declared` requirement on negative claims, and the size ceilings below. A non-zero exit means Errors, and Errors block the next cohort.
+
+Paste its output into the lint report verbatim. **Do not restate its checks in prose, and never record a check as passed that the script did not run** — a check that produces no evidence of having run is indistinguishable from a check that never ran. `scripts/evidence-gate.py` runs the same checks as a `PreToolUse` hook, so a page that fails them is refused at write time rather than discovered afterward.
+
+The rest of this protocol is the judgment the script cannot exercise.
+
 ## Check 1 — size ceilings
 
-Runs first, and runs **regardless of growth posture**. `autonomous` removes the confirmation prompts; it does not remove the structural checks. A file too big to read is a file that won't be read — once navigating the wiki costs more than going back to source, every other rule in this protocol is silently void.
+Enforced by the script; the numbers are stated here so a human can see them. Runs first, and runs **regardless of growth posture**. `autonomous` removes the confirmation prompts; it does not remove the structural checks. A file too big to read is a file that won't be read — once navigating the wiki costs more than going back to source, every other rule in this protocol is silently void.
 
 | Target | Warning | Error |
 | --- | --- | --- |

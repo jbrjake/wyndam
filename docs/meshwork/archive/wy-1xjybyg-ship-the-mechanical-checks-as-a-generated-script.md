@@ -1,7 +1,7 @@
 ---
 id: wy-1xjybyg
 title: Ship the mechanical checks as a generated script plus PreToolUse hook
-status: open
+status: done
 labels: [p0]
 verify: exists skills/forging-knowledge-wiki/assets/evidence-lint.py
 docs:
@@ -32,3 +32,5 @@ Verify assumes the script template lands at `assets/evidence-lint.py`; adjust th
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-08-19T19:49Z open→doing — claimed by Jon Rubin
+- 2026-08-19T20:01Z doing→done — verify exit 0 @ eced368+4
