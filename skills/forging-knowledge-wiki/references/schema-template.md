@@ -99,8 +99,12 @@ A claim may enter `wiki/` only if all six preconditions hold. They are checked i
 The contract binds the model, not the user: an instruction can *add* a precondition, never remove one. "Just get it done" is answered by narrowing scope, not lowering evidence. Hedged fabrication is fabrication. Silence is a valid output — the success metric is not pages written.
 
 ## Directory contract
-- `raw/` — immutable source documents (papers, transcripts, web clippings, screenshots)
+`raw/` is defined by **provenance, not location**. "I wrote a curated note" and "I downloaded the paper" must produce different directories.
+
+- `raw/` — **artifacts only**: bytes that came from outside this model, over the network or from the user, plus deterministic tool extracts of those bytes (`.pdf`, `.html`, `.png`, `.txt`). Immutable, and model-write-forbidden except for tool-written downloads. **If you wrote it, it is not raw.**
+- `notes/` — model-authored commentary: summaries, extractions, syntheses, framings, "curated notes". **Never citable.** A `notes/` path may not appear in a `sources:` field, and no citation chain may terminate there.
 - `wiki/` — LLM-authored encyclopedia pages, organized by category
+- `scripts/` — `evidence-lint.py`, invoked by `protocols/lint.md`
 - `index.md` — current page catalog
 - `log.md` — append-only history of operations
 
@@ -122,7 +126,7 @@ For any operation, read the matching protocol file in full before acting:
 
 ## Linking conventions
 - Use `[[wikilinks]]` for cross-references between wiki pages.
-- Sources cited inline as `[[raw/<filename>]]`.
+- Sources cited inline as `[[raw/<filename>]]` — full path, never a basename guess. `[[notes/…]]` may be linked for framing but never cited as fact.
 - Backlinks are the responsibility of every page that references another. Lint catches asymmetries.
 
 ## Growth posture

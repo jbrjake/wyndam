@@ -1,7 +1,7 @@
 ---
 id: wy-80rjb95
 title: Redefine raw/ by provenance and add a non-citable notes/
-status: open
+status: done
 labels: [p0]
 verify: contains skills/forging-knowledge-wiki/references/schema-template.md /If you wrote it, it is not raw/
 docs:
@@ -24,3 +24,5 @@ Necessary but not sufficient on its own; the sibling-artifact and quote-grep che
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-08-19T19:38Z open→doing — claimed by Jon Rubin
+- 2026-08-19T19:39Z doing→done — verify exit 0 @ 5648df6+4

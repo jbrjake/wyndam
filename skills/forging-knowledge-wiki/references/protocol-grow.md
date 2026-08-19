@@ -70,7 +70,7 @@ The selected mode is recorded in `log.md` at step 1 so the audit trail shows whi
 1. **Frame the topic.** Restate the topic phrase in the wiki's voice. Identify the page-type from `protocols/page-types.md` that the topic maps to (concept, person, paper, technique, event, etc.). Confirm both the framing and the page-type with the user UNLESS growth-posture is `autonomous`.
 2. **Survey what's already known.** Grep `index.md` for the topic and obvious aliases. If existing pages exist, branch into the augment-only sub-flow and skip ahead to step 3's augment-only branch.
 3. **Source acquisition.** Three sub-modes per the mode selection above:
-   - **Pure auto-research:** WebSearch with N=5 queries derived from the canonical vocabulary in `CLAUDE.md`. Filter every result through the `protocols/source-quality.md` acceptance gate before saving any URL. Save accepted sources as `raw/<slug>--<source-id>.md` with frontmatter:
+   - **Pure auto-research:** WebSearch with N=5 queries derived from the canonical vocabulary in `CLAUDE.md`. Filter every result through the `protocols/source-quality.md` acceptance gate before fetching any URL. For each accepted source, **fetch the bytes** to `raw/<slug>.<ext>` as fetched — a search-result snippet is not a source. Commentary you write about it goes to `notes/<slug>.md`, never to `raw/`. Record the fetch as:
      ```yaml
      ---
      source-type:
@@ -114,8 +114,8 @@ If `CLAUDE.md` has fewer than three vocabulary entries to draw from, fall back t
 
 ## Safety rails
 
-- Every claim in a generated wiki page must trace to a `[[raw/...]]` source. No memory-only facts. If the model wants to assert something it cannot ground in `raw/`, it must either find a source or omit the claim. This is the single rule that separates a wiki from a hallucination cache.
-- WebSearch results are saved to `raw/` so the wiki remains reproducible (and citable) from the human side later. The raw file is the receipt; deleting it deletes the citation. A page with no surviving raw sources is a candidate for lint to flag as ungrounded.
+- Every claim in a generated wiki page must trace to a `[[raw/...]]` artifact — and `raw/` holds only bytes fetched from outside the model, never your own prose about them. No memory-only facts. If the model wants to assert something it cannot ground in `raw/`, it must either obtain a source or omit the claim. This is the single rule that separates a wiki from a hallucination cache.
+- The fetched artifact is saved to `raw/` so the wiki stays reproducible and citable from the human side later. The artifact is the receipt; deleting it deletes the citation. A `raw/*.md` with no non-`.md` sibling is ungrounded, and lint errors on it.
 - Lint runs frequently (after every cohort, not just at session end) so vocabulary and quality drift get caught while the session is hot and the model still has the source material in context. Drift caught after the session ends is harder to fix because the source context is gone.
 
 ## Failure handling
@@ -135,7 +135,7 @@ Step 1 (frame): "Pre-infusion is the controlled wetting phase before the main ex
 
 Step 2 (survey): grep `index.md` for `pre-infusion` returns no hits. No augment branch.
 
-Step 3 (source acquisition): WebSearch fires five queries derived from `CLAUDE.md` vocabulary — "pre-infusion espresso channeling", "pre-infusion pressure profile", "pre-infusion dark roast", "pre-infusion light roast", "pre-infusion bloom phase". Twelve results return. The acceptance gate accepts seven (three peer-reviewed papers, two vendor whitepapers flagged for vendor bias, two practitioner posts), rejects five (one paywall, four blog posts with no methods section). Each accepted source saves to `raw/pre-infusion--<source-id>.md` with the eight-field frontmatter populated.
+Step 3 (source acquisition): WebSearch fires five queries derived from `CLAUDE.md` vocabulary — "pre-infusion espresso channeling", "pre-infusion pressure profile", "pre-infusion dark roast", "pre-infusion light roast", "pre-infusion bloom phase". Twelve results return. The acceptance gate accepts seven (three peer-reviewed papers, two vendor whitepapers flagged for vendor bias, two practitioner posts), rejects five (one paywall, four blog posts with no methods section). Each accepted source is fetched to `raw/<slug>.pdf` or `.html` with its sidecar; the reading notes go to `notes/<slug>.md`.
 
 Step 4 (cohort plan): plan lists four pages — `pre-infusion.md` (parent), `pre-infusion-by-roast.md`, `channeling.md`, `bloom-phase.md` — with `pre-infusion.md` first so the rest can backlink. User prunes `bloom-phase.md` ("not yet, do that next session"). Plan now three pages.
 
