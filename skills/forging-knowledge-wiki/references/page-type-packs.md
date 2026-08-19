@@ -214,7 +214,7 @@ For historical research wikis: events, actors, places, and the debates over what
 | person | a historical actor | `birth-death`, `nationality`, `role`, `active-period`, `notable-events` | events as `[[Event: <name>]]`, places as `[[Place: <name>]]` |
 | place | a geographic location with historical significance | `modern-name`, `historical-names`, `region`, `coordinates`, `period-of-significance` | events as `[[Event: <name>]]`, periods as `[[Period: <name>]]` |
 | period | a named span of time (Late Antiquity, Meiji Era) | `start`, `end`, `region`, `defining-events`, `successor-period`, `predecessor-period` | defining events as `[[Event: <name>]]`, predecessor / successor as `[[Period: <name>]]` |
-| primary-source | a contemporaneous document or artifact | `kind` (letter / chronicle / inscription / artifact), `date`, `author-or-attribution`, `archive`, `language`, `provenance-notes` | events it documents as `[[Event: <name>]]` |
+| primary-source | a contemporaneous document or artifact | `kind` (letter / chronicle / inscription / artifact), `date`, `author-or-attribution`, `archive`, `language`, `archival-custody` | events it documents as `[[Event: <name>]]` |
 | debate | a contested historiographical question | `question`, `schools`, `key-evidence`, `current-state` | each school cites `[[Primary Source: <name>]]` or named historians as `[[<Person>]]` |
 
 **Suggested raw-source types**

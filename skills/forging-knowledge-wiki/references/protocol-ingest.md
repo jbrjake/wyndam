@@ -30,6 +30,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 
 - [When this protocol applies](#when-this-protocol-applies)
 - [The 8-step ingest workflow](#the-8-step-ingest-workflow)
+- [Provenance sidecars](#provenance-sidecars)
 - [Per-source-type notes](#per-source-type-notes)
 - [Pause-or-batch behavior](#pause-or-batch-behavior)
 - [Failure handling](#failure-handling)
@@ -49,6 +50,26 @@ A new file lands in `raw/`, OR the user pastes a URL/source for ingestion.
 6. **Update `index.md`.** Add the new page entry under the right category with a one-line summary. If the page is an update rather than a new entry, refresh the one-line summary in place — outdated summaries are a common silent-rot vector.
 7. **Update affected concept pages and add backlinks.** Every linker-to is responsible for the backlink — when wiki/A.md adds `[[B]]`, also edit wiki/B.md to include `[[A]]` in see-also. Contradictions get an explicit `## Disputed by` section on the page being contradicted, citing the new source; do not silently overwrite the older claim.
 8. **Append to `log.md`.** Single line: `## [YYYY-MM-DD HH:MM] ingest | <title> | <one-line summary>`. The one-line summary is the same text you wrote into `index.md` at step 6 — copy it, do not re-summarize.
+
+## Provenance sidecars
+
+Every artifact in `raw/` carries a sidecar at `raw/<file>.prov.yml` recording how the bytes got there. No sidecar, no citation: **a missing sidecar is treated as a forged artifact, not a paperwork lapse** — the artifact is quarantined and every page citing it flags ERROR.
+
+```yaml
+artifact: "raw/X.pdf"
+obtained: fetch                 # fetch | user-supplied | derived
+obtained-at: 2026-08-19T14:02:11Z
+obtained-from: "https://…"      # the exact URL fetched — never a landing page you did not fetch
+obtained-by: WebFetch           # the tool that wrote the bytes; "human" for user-supplied
+bytes: 412337
+sha256: 3f9c…
+derived-from: "raw/X.pdf"       # derived artifacts only
+derived-by: "pdftotext -layout raw/X.pdf raw/X.pdf.txt"
+```
+
+**Non-model-producible, or custody is only attested.** A model can type a `.md`; it cannot type a 412 KB file with a `%PDF` header. An artifact must be binary/markup, or the byte-exact output of a deterministic tool run over such a file. Anything else records `custody: attested`, and an attested artifact may not be the sole support for a load-bearing claim.
+
+**Honest limit, stated here rather than assumed:** a hash proves the file has not changed since it was recorded. It does not prove the bytes came from the URL claimed. The artifact's kind, not its hash, is what makes acquisition verifiable — which is why the rule above is the anti-forgery mechanism and the `raw/` ÷ `notes/` split is only its filing system.
 
 ## Per-source-type notes
 

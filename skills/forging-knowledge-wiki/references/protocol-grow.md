@@ -70,19 +70,9 @@ The selected mode is recorded in `log.md` at step 1 so the audit trail shows whi
 1. **Frame the topic.** Restate the topic phrase in the wiki's voice. Identify the page-type from `protocols/page-types.md` that the topic maps to (concept, person, paper, technique, event, etc.). Confirm both the framing and the page-type with the user UNLESS growth-posture is `autonomous`.
 2. **Survey what's already known.** Grep `index.md` for the topic and obvious aliases. If existing pages exist, branch into the augment-only sub-flow and skip ahead to step 3's augment-only branch.
 3. **Source acquisition.** Three sub-modes per the mode selection above:
-   - **Pure auto-research:** WebSearch with N=5 queries derived from the canonical vocabulary in `CLAUDE.md`. Filter every result through the `protocols/source-quality.md` acceptance gate before fetching any URL. For each accepted source, **fetch the bytes** to `raw/<slug>.<ext>` as fetched — a search-result snippet is not a source. Commentary you write about it goes to `notes/<slug>.md`, never to `raw/`. Record the fetch as:
-     ```yaml
-     ---
-     source-type:
-     source-tier:
-     retrieved:
-     url:
-     query-used:
-     provenance-notes:
-     quality-flags:
-     accepted-with-flag-reason:
-     ---
-     ```
+   - **Pure auto-research:** WebSearch with N=5 queries derived from the canonical vocabulary in `CLAUDE.md`. Filter every result through the `protocols/source-quality.md` acceptance gate before fetching any URL. For each accepted source, **fetch the bytes** to `raw/<slug>.<ext>` as fetched — a search-result snippet is not a source. Commentary you write about it goes to `notes/<slug>.md`, never to `raw/`. Two records, two places — never one file doing both:
+     - **Custody** → `raw/<slug>.<ext>.prov.yml`, the sidecar spec in `protocols/ingest.md`. No sidecar, no citation.
+     - **Acceptance verdict** → frontmatter on `notes/<slug>.md`: `source-type`, `source-tier`, `query-used`, `quality-flags`, `accepted-with-flag-reason`.
    - **Anchored:** Read the seed sources first. Identify natural follow-up queries the seeds raise but do not answer. Then run auto-research to fill those gaps. Each follow-up source still passes the acceptance gate before saving.
    - **Augment-only:** Re-read the existing wiki page. Identify the gaps the page itself flags (e.g. `## Open questions`) or that the most recent lint surfaced. Search to fill exactly those gaps; do not expand scope opportunistically.
 4. **Cohort plan.** Before writing any wiki pages, draft a one-page plan: pages to write, dependency order (which pages must exist before others can link to them), and which sources feed each page. Show the plan to the user for pruning UNLESS growth-posture is `autonomous`. The plan is saved as a comment block at the top of the next `log.md` entry so the audit trail captures what was attempted, not just what landed.

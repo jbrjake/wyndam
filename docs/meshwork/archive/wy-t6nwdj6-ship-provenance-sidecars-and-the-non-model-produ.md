@@ -9,7 +9,7 @@ docs:
 needs:
   - "wy-6x4ekeb"
 seq: 25
-status: open
+status: done
 created: 2026-08-19T19:10Z
 ---
 Precondition 2 of the evidence contract, and **the actual anti-forgery mechanism** — the `raw/` ÷ `notes/` split is only its filing system. Currently unrepresented anywhere in this store.
@@ -24,3 +24,5 @@ A missing sidecar is treated as a forged artifact, not a paperwork lapse: the ar
 
 ## log
 - 2026-08-19T19:10Z created
+- 2026-08-19T19:42Z open→doing — claimed by Jon Rubin
+- 2026-08-19T19:46Z doing→done — verify exit 0 @ d940ab0+4
