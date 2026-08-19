@@ -4,7 +4,7 @@ title: Require a declared search for negative claims and reword the grow stop co
 labels: [p1]
 verify: contains skills/forging-knowledge-wiki/references/protocol-grow.md /query set/
 docs:
-  - docs/drafts/protocol-evidence.md#§-precondition-6--consultation
+  - skills/forging-knowledge-wiki/references/protocol-evidence.md#§-the-six-preconditions
 needs:
   - "wy-k2dvfsj"
 seq: 35

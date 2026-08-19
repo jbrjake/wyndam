@@ -80,7 +80,7 @@ done
 
 Six preconditions. **1–2 stop claims with no evidence. 3–5 stop claims that misread their evidence. 6 stops claims that stopped looking.**
 
-**Full shippable draft: [`protocol-evidence.md`](../drafts/protocol-evidence.md)** — ready to move into `references/`.
+**Shipped as [`references/protocol-evidence.md`](../../skills/forging-knowledge-wiki/references/protocol-evidence.md)** (2026-08-19, wy-k2dvfsj). The draft this section was written against is in git history at `docs/drafts/protocol-evidence.md`.
 
 | # | Precondition | Stops | Mechanically checkable? |
 |---|---|---|---|

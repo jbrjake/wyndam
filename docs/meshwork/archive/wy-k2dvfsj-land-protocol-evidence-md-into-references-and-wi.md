@@ -1,11 +1,11 @@
 ---
 id: wy-k2dvfsj
 title: Land protocol-evidence.md into references/ and wire it in
-status: open
+status: done
 labels: [p0]
 verify: all(exists skills/forging-knowledge-wiki/references/protocol-evidence.md, contains skills/forging-knowledge-wiki/SKILL.md /13 reference files/)
 docs:
-  - docs/drafts/protocol-evidence.md
+  - skills/forging-knowledge-wiki/references/protocol-evidence.md
   - docs/reviews/2026-08-19-field-lessons.md#§-the-evidence-contract-wyndam-should-ship
 seq: 15
 created: 2026-08-19T18:00Z
@@ -26,3 +26,5 @@ Not a numbered punchlist item — the draft is real, ready, and otherwise unowne
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-08-19T19:33Z open→doing — claimed by Jon Rubin
+- 2026-08-19T19:38Z doing→done — verify exit 0 @ f9fe384+10

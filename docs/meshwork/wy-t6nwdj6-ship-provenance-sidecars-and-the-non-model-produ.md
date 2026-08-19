@@ -4,7 +4,7 @@ title: Ship provenance sidecars and the non-model-producible rule
 labels: [p0]
 verify: contains skills/forging-knowledge-wiki/references/protocol-ingest.md /prov.yml/
 docs:
-  - docs/drafts/protocol-evidence.md#§-precondition-2--custody
+  - skills/forging-knowledge-wiki/references/protocol-evidence.md#§-the-six-preconditions
   - docs/reviews/2026-08-19-field-lessons.md#§-the-evidence-contract-wyndam-should-ship
 needs:
   - "wy-6x4ekeb"

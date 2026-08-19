@@ -4,7 +4,7 @@ title: Standardize the provenance frontmatter field so the checks are writable
 labels: [p0]
 verify: contains skills/forging-knowledge-wiki/references/protocol-page-types.md /provenance/
 docs:
-  - docs/drafts/protocol-evidence.md#§-enforcement-what-a-machine-can-actually-check
+  - skills/forging-knowledge-wiki/references/protocol-evidence.md#§-what-is-enforced-and-what-is-not
   - docs/reviews/2026-08-19-field-lessons.md#§-the-evidence-contract-wyndam-should-ship
 needs:
   - "wy-80rjb95"

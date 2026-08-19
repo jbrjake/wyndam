@@ -6,7 +6,7 @@ labels: [p0]
 verify: exists skills/forging-knowledge-wiki/assets/evidence-lint.py
 docs:
   - docs/reviews/2026-08-19-field-lessons.md#§-punchlist
-  - docs/drafts/protocol-evidence.md#§-enforcement-what-a-machine-can-actually-check
+  - skills/forging-knowledge-wiki/references/protocol-evidence.md#§-what-is-enforced-and-what-is-not
 needs: [wy-80rjb95, wy-nzn84wn, wy-t6nwdj6]
 seq: 50
 created: 2026-08-19T18:00Z

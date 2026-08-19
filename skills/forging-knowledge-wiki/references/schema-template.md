@@ -39,7 +39,7 @@ Every marker below appears in the template inside `## TEMPLATE START`. The skill
 
 Read this file. For each `{{...}}` marker in the `## TEMPLATE START` block, substitute the corresponding interview answer (see the table above). Write the resulting text — without the `~~~~markdown` fences and without the `## TEMPLATE START` / `## TEMPLATE END` markers — to `<wiki>/CLAUDE.md`. The substituted body is the entire content of that file; do not append a wyndam attribution outside the HTML comment already present in the template footer.
 
-The fixed sections of the template (Epistemic philosophy, Directory contract, Operating protocols pointer table, Linking conventions, Append on every operation) are NOT parameterized. They appear identically in every generated wiki. Do not paraphrase them — copy them verbatim. Their consistency across wikis is what lets the wyndam protocols (in `protocols/`) make assumptions about the host wiki: a protocol can say "see the Operating protocols table in CLAUDE.md" and trust the table will be there in the documented form.
+The fixed sections of the template (Epistemic philosophy, Evidence contract, Directory contract, Operating protocols pointer table, Linking conventions, Append on every operation) are NOT parameterized. They appear identically in every generated wiki. Do not paraphrase them — copy them verbatim. Their consistency across wikis is what lets the wyndam protocols (in `protocols/`) make assumptions about the host wiki: a protocol can say "see the Operating protocols table in CLAUDE.md" and trust the table will be there in the documented form.
 
 If an interview answer is missing or empty, halt generation and re-prompt the user for that step's answer. Do not write a wiki with unsubstituted `{{...}}` markers — they are legal markdown, will not error, and will silently rot.
 
@@ -84,6 +84,20 @@ Tabular markers (`{{VOCAB_TABLE}}`, `{{PAGE_TYPE_TABLE}}`) replace the marker wi
 ## Epistemic philosophy
 This wiki prioritizes evidence of expertise over credentials of expertise. A self-published obsessive who has demonstrably worked the problem outranks a generalist tier-1 outlet writing outside its competence. The citation graph and the texture of the writing are the dominant signals, not the masthead.
 
+## Evidence contract
+A claim may enter `wiki/` only if all six preconditions hold. They are checked in order, and the first that fails stops the claim — the claim is not written, not softened, not marked "provisional". It is not written. Full contract and failure handling: [protocols/evidence.md](protocols/evidence.md).
+
+| # | Precondition | Test |
+| --- | --- | --- |
+| 1 | **Acquisition** — the bytes of the source are on disk under `raw/` before any claim citing it is written. An abstract, a search snippet, a WebFetch summary, a landing page, or your memory of the document does not satisfy this. | `sources:` names a path under `raw/` that exists, is non-empty, and is not `.md` |
+| 2 | **Custody** — every artifact carries a `.prov.yml` sidecar recording how it got there (spec in `protocols/ingest.md`). `raw/` is model-write-forbidden except for tool-written downloads. | sidecar exists; `bytes` and `sha256` match now; derived artifacts reproduce byte-for-byte |
+| 3 | **Location** — every load-bearing claim names its locus and carries a **character-exact** quotation from it. Quotation marks mean byte-identical: punctuation, casing, OCR noise. If you cleaned it up, it is not a quote. If you cannot find the sentence, you did not read it. | `grep -F` each quoted string against the artifact's text layer; each locus resolves |
+| 4 | **Scope** — the claim may not exceed the located text on population, exposure, time window, effect direction and magnitude, inference class (association ≠ causation, animal ≠ human), or who is speaking. | numbers and dates in the claim appear in the quoted span; the rest is judgment |
+| 5 | **Independence** — every citation chain terminates in an artifact, never a note. When artifact A reports a figure from paper B, cite B's own artifact. Two files from one document — or a paper and its own press release — are one source. | chain termination and post-correction sweep are mechanical; genuine independence is judgment |
+| 6 | **Consultation** — a negative or closing claim ("no evidence that X", "this pathway is retired") may not be written from search exhaustion alone. It needs a declared search naming **what was not searched and would change the answer**, plus human confirmation regardless of growth posture. | a `## Search declared` block is present; its sufficiency is judgment |
+
+The contract binds the model, not the user: an instruction can *add* a precondition, never remove one. "Just get it done" is answered by narrowing scope, not lowering evidence. Hedged fabrication is fabrication. Silence is a valid output — the success metric is not pages written.
+
 ## Directory contract
 - `raw/` — immutable source documents (papers, transcripts, web clippings, screenshots)
 - `wiki/` — LLM-authored encyclopedia pages, organized by category
@@ -98,6 +112,7 @@ For any operation, read the matching protocol file in full before acting:
 
 | Trigger | Protocol |
 | --- | --- |
+| Any write to `wiki/` — read first, every session | [protocols/evidence.md](protocols/evidence.md) |
 | New raw source arrived | [protocols/ingest.md](protocols/ingest.md) |
 | User asked a question | [protocols/query.md](protocols/query.md) |
 | User said "grow X" with no/few raw sources | [protocols/grow.md](protocols/grow.md) |
@@ -131,8 +146,8 @@ After writing `<wiki>/CLAUDE.md`, verify before declaring success:
 
 - The H1 is `# <DomainName> Knowledge Wiki` with no leftover `{{DOMAIN_NAME}}`.
 - A grep for `{{` in the generated file returns zero matches.
-- The Operating protocols table has all six rows in the same order as the template.
-- The Epistemic philosophy paragraph is byte-identical to the template's version.
+- The Operating protocols table has all seven rows in the same order as the template.
+- The Epistemic philosophy paragraph and the six-row Evidence contract table are byte-identical to the template's version — the contract is copied, never restated.
 - The HTML comment footer contains a real `YYYY-MM-DD` date, not the literal date marker.
 
 Run these checks programmatically when the skill supports it; otherwise spot-check by eye. A wiki that ships with one unsubstituted marker tends to ship with all of them, because the substitution loop usually fails wholesale, not partially.
@@ -145,7 +160,7 @@ The template's section order is deliberate and downstream protocols rely on it:
 2. **Scope** is second because every other decision (which sources to accept, which pages to write) is bounded by it.
 3. **Voice** precedes vocabulary so the writer knows the register before learning the words.
 4. **Canonical vocabulary** precedes Source policy because rejecting a source for using a non-canonical term is a real lint outcome.
-5. **Source policy** plus the **Epistemic philosophy** paragraph form the wiki's epistemology, before any operational instructions.
+5. **Source policy**, the **Epistemic philosophy** paragraph, and the **Evidence contract** form the wiki's epistemology, before any operational instructions. The contract sits above the dispatch table because it gates every protocol below it.
 6. **Directory contract** and **Page-type taxonomy** are the structural rules.
 7. **Operating protocols** is the dispatch table — the last thing read before action.
 8. **Linking conventions**, **Growth posture**, and **Append on every operation** are operational fine print.
