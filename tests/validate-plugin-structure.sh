@@ -4,7 +4,8 @@
 #
 # Run from repo root:  bash tests/validate-plugin-structure.sh
 #
-# Requires: python3 with PyYAML (no yq dependency).
+# Requires: python3 with PyYAML (no yq dependency). Uses .venv/bin/python3 when
+# present; create it with: python3 -m venv .venv && .venv/bin/python3 -m pip install pyyaml
 # Keep the required_refs list in sync with docs/superpowers/plans/2026-05-13-knowledge-wiki-forge-skill.md.
 
 set -uo pipefail
@@ -15,9 +16,18 @@ warnings=0
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$repo_root"
 
-# Preflight: required commands
-command -v python3 >/dev/null || { echo "ERROR: python3 required" >&2; exit 2; }
-python3 -c "import yaml" 2>/dev/null || { echo "ERROR: PyYAML required (pip install pyyaml)" >&2; exit 2; }
+# Preflight: python3 with PyYAML. Prefer the repo-local venv, fall back to PATH.
+if [[ -x .venv/bin/python3 ]]; then
+  PY=.venv/bin/python3
+else
+  command -v python3 >/dev/null || { echo "ERROR: python3 required" >&2; exit 2; }
+  PY=python3
+fi
+"$PY" -c "import yaml" 2>/dev/null || {
+  echo "ERROR: PyYAML required. Create the repo-local venv:" >&2
+  echo "       python3 -m venv .venv && .venv/bin/python3 -m pip install pyyaml" >&2
+  exit 2
+}
 
 err() { echo "ERROR: $*" >&2; errors=$((errors + 1)); }
 warn() { echo "WARN:  $*" >&2; warnings=$((warnings + 1)); }
@@ -27,7 +37,7 @@ ok() { echo "OK:    $*"; }
 if [[ ! -f .claude-plugin/plugin.json ]]; then
   err ".claude-plugin/plugin.json missing"
 else
-  if ! python3 -c "import json,sys; json.load(open('.claude-plugin/plugin.json'))" 2>/dev/null; then
+  if ! "$PY" -c "import json,sys; json.load(open('.claude-plugin/plugin.json'))" 2>/dev/null; then
     err ".claude-plugin/plugin.json does not parse as JSON"
   else
     ok "plugin.json parses"
@@ -56,7 +66,7 @@ else
     err "$skill_md has no YAML frontmatter"
   else
     # Parse with python-yaml shim
-    parsed=$(python3 -c "
+    parsed=$("$PY" -c "
 import sys, yaml
 try:
     fm = yaml.safe_load(sys.stdin)
@@ -93,6 +103,7 @@ fi
 
 # Check 5: All required reference files exist
 required_refs=(
+  "protocol-evidence.md"
   "source-discrimination.md"
   "page-type-packs.md"
   "domain-tuning-interview.md"
