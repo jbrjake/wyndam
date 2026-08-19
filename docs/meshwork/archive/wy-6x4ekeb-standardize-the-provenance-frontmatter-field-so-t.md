@@ -9,7 +9,7 @@ docs:
 needs:
   - "wy-80rjb95"
 seq: 22
-status: open
+status: done
 created: 2026-08-19T19:10Z
 ---
 Add ONE mandatory, machine-parsable provenance field to the universal frontmatter in `protocol-page-types.md`, with quoted paths, and document it in `obsidian-conventions.md` (`[[raw/…]]` = artifact only, `[[notes/…]]` = commentary).
@@ -20,3 +20,5 @@ Consequence: 59 of 173 cited notes declare no artifact at all and 18 declare som
 
 ## log
 - 2026-08-19T19:10Z created
+- 2026-08-19T19:40Z open→doing — claimed by Jon Rubin
+- 2026-08-19T19:40Z doing→done — verify exit 0 @ a215e79+3

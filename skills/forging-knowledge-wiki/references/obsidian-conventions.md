@@ -8,10 +8,11 @@ Three forms cover every link the wiki uses.
 
 - Cross-reference between two wiki pages — `[[Page Name]]`. Example: `Renewable adoption is constrained by [[Grid Capacity]].`
 - Aliased link, when the surface text differs from the page title — `[[Page Name|alias text]]`. Example: `Most projects rely on [[Lithium-Ion Battery Storage|battery storage]].`
-- Source citation from a wiki page back into a raw document — `[[raw/<filename>]]`. Example: `Capacity factor numbers come from [[raw/2024-iea-renewables-report]].`
+- Source citation from a wiki page back into an artifact — `[[raw/<filename>]]`, full path including extension. Example: `Capacity factor numbers come from [[raw/2024-iea-renewables-report.pdf]].`
+- Reference to model-authored commentary — `[[notes/<filename>]]`. A framing link, never a citation.
 
 > [!note]
-> Use the `raw/` prefix only for source citations. Inter-wiki links never carry a folder prefix.
+> `[[raw/…]]` means **artifact** — bytes obtained from outside the model. `[[notes/…]]` means **commentary** the model wrote. A `notes/` path in `sources:` is a lint Error, and no citation chain may terminate there. Links resolve by full path or fail; a basename guess is not a resolution. Inter-wiki links never carry a folder prefix.
 
 ## YAML frontmatter on every wiki page
 
@@ -23,7 +24,7 @@ title:                 # human-readable page title, matches the H1
 type:                  # from the page-type taxonomy (concept, entity, event, claim, etc.)
 created:               # ISO-8601 date the page was first written
 updated:               # ISO-8601 date of the last meaningful edit
-sources:               # list of [[raw/...]] references backing the page
+sources:               # the one provenance field — quoted raw/ paths, never prose, never notes/
 source-tier:           # min tier among sources backing load-bearing claims (1 = primary, 4 = unverified)
 evidence-quality:      # strong | mixed | weak | contested
 single-source: false   # true triggers a lint flag (load-bearing claim from one source)

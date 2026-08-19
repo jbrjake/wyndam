@@ -53,7 +53,8 @@ title:
 type:                  # from page-type taxonomy above
 created:
 updated:
-sources:               # list of [[raw/...]] references
+sources:               # THE provenance field — quoted raw/ paths, nothing else
+  - "raw/2024-iea-renewables-report.pdf"
 source-tier:           # min tier among sources backing load-bearing claims
 evidence-quality:      # strong | mixed | weak | contested
 single-source: false   # true triggers lint flag
@@ -61,6 +62,8 @@ aliases:               # for vocabulary normalization
 see-also:              # cross-refs as wikilinks
 ---
 ```
+
+**`sources:` is the wiki's one provenance field.** A YAML list of **quoted** paths under `raw/` — quoted because artifact filenames contain spaces, paths rather than prose because provenance is read by a script, not by a person. Prose provenance is banned outright: no `pdf-on-disk:`, `fetch-method:`, `fidelity:`, `provenance-notes:`, or `on-disk-primaries:`. Six field names holding prose is the same as no provenance at all — the checks cannot be written against it. Per-artifact custody detail (`obtained`, `sha256`, …) belongs in that artifact's `.prov.yml` sidecar, never in page frontmatter.
 
 Page-type-specific frontmatter (from the taxonomy above) is ADDITIVE to this universal set. So an ml-research `paper` page would have all 10 universal fields PLUS `arxiv-id`, `authors`, and any other paper-specific fields the taxonomy declares — never instead of, always in addition to.
 
