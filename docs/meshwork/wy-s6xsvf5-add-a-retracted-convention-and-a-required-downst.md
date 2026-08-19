@@ -17,7 +17,9 @@ Nothing in the skill defines what a retraction looks like on disk. `lint.md`'s c
 - **downstream sweep** as a required sub-step of any correction: grep the corrected phrase across the entire `wiki/` tree — not just direct citers, because level-3 pages inherit phrasing without re-citing. Log it even when zero hits are found
 - lint: a `sources:` entry resolving to `notes/` is an **Error**; a page substantially edited in a session whose cited artifacts were never opened is a **Warning**
 
-**Ship this labelled as a workaround.** "Strike through in place, then grep for downstream copies" is a human doing by hand what a justification-based truth maintenance system does natively. See `../DESIGN-retraction-substrate.md` for the ladder from here to there. Correct and cheap now; the durable answer is a computation, not a discipline.
+**Ship this labelled as a workaround.** "Strike through in place, then grep for downstream copies" is a human doing by hand what a justification-based truth maintenance system does natively. The portfolio already has the primitive in **leras** (standing anti-join firing on support's zero crossings, transitively via the DRed cone); see `../../../DESIGN-retraction-substrate.md` at the portfolio root, outside this repo, for the ladder from here to there. Correct and cheap now; the durable answer is a computation, not a discipline.
+
+Cross-project note: this task ships only the wyndam-local workaround and is not blocked on leras. The leras-backed durable version is not filed anywhere yet.
 
 ## log
 - 2026-08-19T18:00Z created
