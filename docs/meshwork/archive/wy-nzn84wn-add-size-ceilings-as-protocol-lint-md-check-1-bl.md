@@ -1,7 +1,7 @@
 ---
 id: wy-nzn84wn
 title: Add size ceilings as protocol-lint.md check #1, blocking and posture-independent
-status: open
+status: done
 labels: [p0]
 verify: contains skills/forging-knowledge-wiki/references/protocol-lint.md /Error at 600/
 docs:
@@ -23,3 +23,5 @@ A file too big to read is a file that won't be read. In S21 the agent's tool his
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-08-19T19:47Z open→doing — claimed by Jon Rubin
+- 2026-08-19T19:48Z doing→done — verify exit 0 @ 8a853b8+2

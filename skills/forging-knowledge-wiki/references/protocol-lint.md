@@ -28,6 +28,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 ## Contents
 
 - [When this protocol applies](#when-this-protocol-applies)
+- [Check 1 — size ceilings](#check-1--size-ceilings)
 - [What lint finds](#what-lint-finds)
 - [Epistemic-hygiene pass](#epistemic-hygiene-pass)
 - [Output format](#output-format)
@@ -41,6 +42,22 @@ Three triggers fire this protocol:
 - After every cohort during grow runs (every {{COHORT_SIZE}} pages). Lint failures block the next cohort from starting.
 - On demand from the user — phrases like "lint the wiki", "check for issues", "audit".
 - Periodically — recommended weekly for active wikis. A scheduled lint catches drift that accumulates between explicit triggers.
+
+## Check 1 — size ceilings
+
+Runs first, and runs **regardless of growth posture**. `autonomous` removes the confirmation prompts; it does not remove the structural checks. A file too big to read is a file that won't be read — once navigating the wiki costs more than going back to source, every other rule in this protocol is silently void.
+
+| Target | Warning | Error |
+| --- | --- | --- |
+| page in `wiki/` | 400 lines | **Error at 600** — blocks the next cohort; propose a split along existing H2s |
+| root file (`index.md`, `log.md`, `frontiers.md`, `CLAUDE.md`) | 50 KB | 100 KB |
+
+Target page length is 150 lines. Two structural rules travel with the ceilings, because they are what keep the numbers reachable:
+
+- **`index.md` is regenerated from page frontmatter, never appended to.** If a fact exists only in `index.md`, it is already lost.
+- **Cross-page links point at pages, never at `#anchors`.** Anchors turn a later split into `sed` surgery across every inbound link.
+
+Every append-only artifact drifts the same direction, and the violation is always *more*: measured in the field, a `log.md` specified as one line per operation reached 1.8 MB, and a `CLAUDE.md` loaded into every session reached 49 KB.
 
 ## What lint finds
 
@@ -71,7 +88,7 @@ A lint report is a single markdown file. Sections by severity, in this order:
 
 ### Errors (must-fix)
 
-Contradictions, mis-classified `source-tier` frontmatter, source-laundering chains. The next cohort cannot proceed until these resolve.
+Pages over the 600-line ceiling, root files over 100 KB, contradictions, mis-classified `source-tier` frontmatter, source-laundering chains. The next cohort cannot proceed until these resolve.
 
 ```
 - `wiki/concepts/pre-infusion.md:## Effects` — contradicts `wiki/concepts/channeling.md:## Causes` on whether pre-infusion reduces channeling. Suggested fix: add a `## Disputed by` section on the loser or split into two pages.
