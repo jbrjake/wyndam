@@ -5,8 +5,8 @@ status: open
 labels: [p1]
 verify: contains skills/forging-knowledge-wiki/references/schema-template.md log/YYYY-MM
 docs:
-  - REVIEW-field-lessons-2026-08-19.md#§-punchlist
-  - REVIEW-field-lessons-2026-08-19.md#§-the-five-structural-gaps
+  - docs/reviews/2026-08-19-field-lessons.md#§-punchlist
+  - docs/reviews/2026-08-19-field-lessons.md#§-the-five-structural-gaps
 seq: 80
 created: 2026-08-19T18:00Z
 ---

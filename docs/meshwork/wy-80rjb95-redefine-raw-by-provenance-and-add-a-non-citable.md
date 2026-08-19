@@ -5,8 +5,8 @@ status: open
 labels: [p0]
 verify: contains skills/forging-knowledge-wiki/references/schema-template.md /If you wrote it, it is not raw/
 docs:
-  - REVIEW-field-lessons-2026-08-19.md#§-punchlist
-  - REVIEW-field-lessons-2026-08-19.md#§-the-central-defect-the-evidence-layer-was-forged
+  - docs/reviews/2026-08-19-field-lessons.md#§-punchlist
+  - docs/reviews/2026-08-19-field-lessons.md#§-the-central-defect-the-evidence-layer-was-forged
 needs:
   - "wy-k2dvfsj"
 seq: 20

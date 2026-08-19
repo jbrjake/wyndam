@@ -5,12 +5,12 @@ status: open
 labels: [p0]
 verify: all(exists skills/forging-knowledge-wiki/references/protocol-evidence.md, contains skills/forging-knowledge-wiki/SKILL.md /13 reference files/)
 docs:
-  - DRAFT-protocol-evidence.md
-  - REVIEW-field-lessons-2026-08-19.md#§-the-evidence-contract-wyndam-should-ship
+  - docs/drafts/protocol-evidence.md
+  - docs/reviews/2026-08-19-field-lessons.md#§-the-evidence-contract-wyndam-should-ship
 seq: 15
 created: 2026-08-19T18:00Z
 ---
-`DRAFT-protocol-evidence.md` at the repo root is a finished draft of the six-precondition evidence contract, marked *"ready to move into `skills/forging-knowledge-wiki/references/`"*. It is not yet wired in.
+`docs/drafts/protocol-evidence.md` is a finished draft of the six-precondition evidence contract, marked *"ready to move into `skills/forging-knowledge-wiki/references/`"*. It is not yet wired in.
 
 Coordinated edits its own header names:
 

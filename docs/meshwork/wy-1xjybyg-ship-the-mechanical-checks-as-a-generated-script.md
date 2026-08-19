@@ -5,8 +5,8 @@ status: open
 labels: [p0]
 verify: exists skills/forging-knowledge-wiki/assets/evidence-lint.py
 docs:
-  - REVIEW-field-lessons-2026-08-19.md#§-punchlist
-  - DRAFT-protocol-evidence.md#§-enforcement-what-a-machine-can-actually-check
+  - docs/reviews/2026-08-19-field-lessons.md#§-punchlist
+  - docs/drafts/protocol-evidence.md#§-enforcement-what-a-machine-can-actually-check
 needs:
   - "wy-80rjb95"
 seq: 50

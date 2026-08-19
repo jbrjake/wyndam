@@ -5,7 +5,7 @@ status: open
 labels: [p2]
 verify: contains skills/forging-knowledge-wiki/SKILL.md /lint-queue/
 docs:
-  - REVIEW-field-lessons-2026-08-19.md#§-punchlist
+  - docs/reviews/2026-08-19-field-lessons.md#§-punchlist
 seq: 140
 created: 2026-08-19T18:00Z
 ---

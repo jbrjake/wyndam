@@ -5,7 +5,7 @@ status: open
 labels: [p2]
 verify: contains skills/forging-knowledge-wiki/references/protocol-source-quality.md /assembled length:/
 docs:
-  - REVIEW-field-lessons-2026-08-19.md#§-punchlist
+  - docs/reviews/2026-08-19-field-lessons.md#§-punchlist
 seq: 130
 created: 2026-08-19T18:00Z
 ---

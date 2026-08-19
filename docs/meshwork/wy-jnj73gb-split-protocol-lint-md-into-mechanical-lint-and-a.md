@@ -5,8 +5,8 @@ status: open
 labels: [p1]
 verify: exists skills/forging-knowledge-wiki/references/protocol-truth-audit.md
 docs:
-  - REVIEW-field-lessons-2026-08-19.md#§-punchlist
-  - REVIEW-field-lessons-2026-08-19.md#§-the-five-structural-gaps
+  - docs/reviews/2026-08-19-field-lessons.md#§-punchlist
+  - docs/reviews/2026-08-19-field-lessons.md#§-the-five-structural-gaps
 needs:
   - "wy-nzn84wn"
 seq: 70

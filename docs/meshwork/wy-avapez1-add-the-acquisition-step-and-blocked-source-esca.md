@@ -5,8 +5,8 @@ status: open
 labels: [p0]
 verify: contains skills/forging-knowledge-wiki/references/protocol-ingest.md /BLOCKED:/
 docs:
-  - REVIEW-field-lessons-2026-08-19.md#§-punchlist
-  - REVIEW-field-lessons-2026-08-19.md#§-the-five-structural-gaps
+  - docs/reviews/2026-08-19-field-lessons.md#§-punchlist
+  - docs/reviews/2026-08-19-field-lessons.md#§-the-five-structural-gaps
 needs:
   - "wy-k2dvfsj"
 seq: 30
