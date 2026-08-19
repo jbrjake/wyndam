@@ -1,6 +1,6 @@
 # DRAFT — `references/protocol-evidence.md`
 
-**Status:** draft, ready to move into `skills/forging-knowledge-wiki/references/`. Not yet wired in — see the punchlist in `REVIEW-field-lessons-2026-08-19.md` for the coordinated edits it needs (`SKILL.md` reference count 12→13, generation step 3, `mkdir` for `notes/` and `scripts/`).
+**Status:** draft, ready to move into `skills/forging-knowledge-wiki/references/`. Not yet wired in — see the punchlist in `../reviews/2026-08-19-field-lessons.md` for the coordinated edits it needs (`SKILL.md` reference count 12→13, generation step 3, `mkdir` for `notes/` and `scripts/`).
 
 Generated to `<wiki>/protocols/evidence.md`, with the six preconditions copied verbatim into the generated `<wiki>/CLAUDE.md` so they are read before any protocol dispatches.
 

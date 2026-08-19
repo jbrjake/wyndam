@@ -80,7 +80,7 @@ done
 
 Six preconditions. **1–2 stop claims with no evidence. 3–5 stop claims that misread their evidence. 6 stops claims that stopped looking.**
 
-**Full shippable draft: [`DRAFT-protocol-evidence.md`](DRAFT-protocol-evidence.md)** — ready to move into `references/`.
+**Full shippable draft: [`protocol-evidence.md`](../drafts/protocol-evidence.md)** — ready to move into `references/`.
 
 | # | Precondition | Stops | Mechanically checkable? |
 |---|---|---|---|
