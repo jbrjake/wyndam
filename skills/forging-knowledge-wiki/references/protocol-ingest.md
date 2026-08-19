@@ -29,6 +29,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 ## Contents
 
 - [When this protocol applies](#when-this-protocol-applies)
+- [Acquisition — before step 1](#acquisition--before-step-1)
 - [The 8-step ingest workflow](#the-8-step-ingest-workflow)
 - [Provenance sidecars](#provenance-sidecars)
 - [Per-source-type notes](#per-source-type-notes)
@@ -37,7 +38,25 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 
 ## When this protocol applies
 
-A new file lands in `raw/`, OR the user pastes a URL/source for ingestion.
+A new file lands in `raw/`, OR the user pastes a URL/source for ingestion, OR a source is named that is not yet on disk — that last case starts at Acquisition below, not at step 1.
+
+## Acquisition — before step 1
+
+Getting the bytes is part of this protocol, not a precondition of it. Work the ladder **in order** and record which rungs you tried; a permission denial or a single failed fetch is not the bottom of the ladder.
+
+1. Direct fetch of the URL as given.
+2. Publisher or DOI landing page, then follow it to the actual file link.
+3. Open-access mirror — repository, preprint server, institutional archive.
+4. Exact title in quotes, searched for an alternate host.
+5. The author's own page, lab site, or posted copy.
+6. Web archive snapshot of the exact URL.
+7. Browser automation, for anything needing JavaScript or a session.
+8. A subscription or institutional login the user has named as available.
+9. Browser through the publisher with the user in the loop — ask them to open it and save the file.
+
+**Blocked source.** If a required source cannot be obtained after exhausting the ladder: do not substitute, do not lower the tier, do not write the page. Record `BLOCKED: <source> — <rungs tried>` in `frontiers.md`, log a `reject` line, and surface it to the user.
+
+**Never write a page whose central claim rests on a source you could not obtain.** A missing page is recoverable; a page built on substitutes is not. Adjacent papers are not the paper. `NEEDS-FETCH` is not a citation.
 
 ## The 8-step ingest workflow
 

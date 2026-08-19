@@ -1,7 +1,7 @@
 ---
 id: wy-avapez1
 title: Add the acquisition step and blocked-source escalation to protocol-ingest.md
-status: open
+status: done
 labels: [p0]
 verify: contains skills/forging-knowledge-wiki/references/protocol-ingest.md /BLOCKED:/
 docs:
@@ -24,3 +24,5 @@ The current protocol licenses the S19 blow-up: one permission denial, "I'll resp
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-08-19T19:46Z open→doing — claimed by Jon Rubin
+- 2026-08-19T19:47Z doing→done — verify exit 0 @ 8b1c827+3
