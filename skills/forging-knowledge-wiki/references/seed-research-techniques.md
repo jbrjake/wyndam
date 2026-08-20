@@ -62,7 +62,7 @@ A seed-source is a query in disguise. Two papers picked by a domain expert const
 
 Stop searching when ANY of the following hits:
 
-- **Three consecutive WebSearches return only sources already cited.** This is the saturation signal — the topic is adequately covered at the current depth and further searching is yielding citation cycles, not new sources. Continue only if you have a specific reason (a known gap a query should reach but did not).
+- **Three consecutive WebSearches return only sources already cited.** The query set is exhausted — this query set, derived from this vocabulary, has stopped yielding new sources. It is not a finding about the topic: saturation of your own queries never licenses "adequately covered" or any other negative claim, which take the P6 route in `protocols/evidence.md`. Continue only if you have a specific reason (a known gap a query should reach but did not).
 - **First 5 queries return only tier-3-and-below sources.** Either the canonical vocabulary is too generic (broaden the vocabulary and try again) OR the literature on this topic is genuinely thin. If broadening the vocabulary doesn't help, escalate to the user: "the literature on this topic seems thin — proceed with what we found, accept lower-tier sources for this batch, or refine the topic?" Do not silently lower the bar.
 - **Cohort size limit reached.** Default 5 pages per cohort, lifted from the wiki's `growth-posture` setting. Once the cohort budget is exhausted, lint runs before the next cohort starts. More queries before lint is wasted effort because the queries cannot inform pages that have not been written yet.
 - **User halts.** An explicit "stop" or comparable user instruction overrides every other condition.

@@ -53,7 +53,7 @@ If the user passes a source instead of a topic phrase, route to `protocols/inges
 
 **Growth posture for this wiki:** `{{GROWTH_POSTURE}}`
 
-The conditional behaviors below reference this value. When step 1 says "Confirm with user UNLESS growth-posture is autonomous", check against the value above. The same applies to step 4's cohort-plan confirmation.
+The conditional behaviors below reference this value. When step 1 says "Confirm with user UNLESS growth-posture is autonomous", check against the value above. The same applies to step 4's cohort-plan confirmation. **One thing this value never governs:** a negative or closing claim — "no evidence that X", "this pathway is retired", "the topic is adequately covered" — halts for human confirmation in every posture, `autonomous` included, and ships only with a `## Search declared` block naming what was *not* searched and would change the answer. Until both hold the state stays `OPEN`, never `RETIRED` or `RULED OUT` (`protocols/evidence.md` P6).
 
 ## Mode selection
 
@@ -88,7 +88,7 @@ The selected mode is recorded in `log.md` at step 1 so the audit trail shows whi
 7. **Stop conditions.** Halt when ANY of the following hits:
    - Cohort plan exhausted (every page in the plan has been written and linted).
    - User halts (explicit "stop" or comparable).
-   - Three consecutive WebSearches return only sources already cited in `raw/` — signal that the topic is adequately covered at the current depth.
+   - Three consecutive WebSearches return only sources already cited in `raw/` — **the query set is exhausted**. That is a fact about the search, not about the topic; writing it up as "adequately covered" is a negative claim and takes the route in [Active configuration](#active-configuration).
 8. **Hand back.** Print a closing summary: pages added (with paths), `log.md` entries written, and a list of suggested next topics surfaced during research. If `{{FRONTIERS_FILE_OPTIONAL}}` is `true`, queue the suggested next topics in `frontiers.md` rather than only printing them.
 
 ## Vocabulary derivation for step 3 queries
