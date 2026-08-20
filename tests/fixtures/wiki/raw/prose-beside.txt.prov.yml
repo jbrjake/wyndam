@@ -1,0 +1,7 @@
+artifact: "raw/prose-beside.txt"
+obtained: fetch
+obtained-at: 2026-08-19T14:05:40Z
+obtained-from: "https://example.invalid/pre-infusion-trial.txt"
+obtained-by: WebFetch
+bytes: AUTO
+sha256: AUTO

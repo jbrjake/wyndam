@@ -1,0 +1,2 @@
+An artifact with no .prov.yml beside it. Custody was never recorded, so
+the contract treats it as forged rather than as a paperwork lapse.

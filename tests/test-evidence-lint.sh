@@ -1,0 +1,241 @@
+#!/usr/bin/env bash
+# Tests for skills/forging-knowledge-wiki/assets/evidence-lint.py and
+# evidence-gate.py, driven against tests/fixtures/wiki.
+#
+# Run from repo root:  bash tests/test-evidence-lint.sh
+#
+# Requires: python3 (standard library only — no venv, no PyYAML).
+#
+# Why this exists: the two scripts are the load-bearing artifacts in the skill.
+# Everything else in references/ is prose a model may or may not follow; these
+# two are the part that actually blocks a write. They shipped in fe48484 with
+# no test, which is this project's own finding turned on itself — a check that
+# produces no evidence of having run is indistinguishable from one that never
+# ran.
+#
+# Shape of the suite:
+#   1. the dirty fixture trips every error class, once each, by name
+#   2. the clean fixture trips nothing and exits 0  (the half that catches a
+#      linter which has regressed into failing everything)
+#   3. the gate blocks a fabricated quote and passes a true one, on both the
+#      Write and the Edit path
+
+set -uo pipefail
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$repo_root"
+
+command -v python3 >/dev/null || { echo "ERROR: python3 required" >&2; exit 2; }
+
+LINT="skills/forging-knowledge-wiki/assets/evidence-lint.py"
+GATE="skills/forging-knowledge-wiki/assets/evidence-gate.py"
+TOOL="tests/fixture-tool.py"
+FIXTURE="tests/fixtures/wiki"
+
+for f in "$LINT" "$GATE" "$TOOL" "$FIXTURE"; do
+  [[ -e "$f" ]] || { echo "ERROR: missing $f" >&2; exit 2; }
+done
+
+pass=0
+fail=0
+ok()   { echo "ok    $*"; pass=$((pass + 1)); }
+bad()  { echo "FAIL  $*" >&2; fail=$((fail + 1)); }
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+DIRTY="$TMP/dirty-root"
+CLEAN="$TMP/clean-root"
+
+python3 "$TOOL" seal "$FIXTURE" "$DIRTY" || { echo "ERROR: seal failed" >&2; exit 2; }
+
+# The clean root is the fixture minus every file authored to fail. If a new
+# failing fixture is added, add it here too or this half stops proving silence.
+python3 "$TOOL" seal "$FIXTURE" "$CLEAN" || { echo "ERROR: seal failed" >&2; exit 2; }
+rm -f "$CLEAN/wiki/dirty.md" "$CLEAN/wiki/oversize.md" "$CLEAN/wiki/warnsize.md" \
+      "$CLEAN/index.md" "$CLEAN/log.md" \
+      "$CLEAN/raw/ungrounded.md" "$CLEAN/raw/prose-beside.md" \
+      "$CLEAN/raw/no-sidecar.txt" "$CLEAN/raw/empty.txt" \
+      "$CLEAN/raw/bytes-mismatch.txt" "$CLEAN/raw/bytes-mismatch.txt.prov.yml" \
+      "$CLEAN/raw/hash-mismatch.txt" "$CLEAN/raw/hash-mismatch.txt.prov.yml"
+
+# ---------------------------------------------------------------- dirty root
+
+out="$(python3 "$LINT" --root "$DIRTY" 2>&1)"
+code=$?
+
+[[ $code -eq 1 ]] && ok "dirty fixture exits 1" \
+                  || bad "dirty fixture exit: want 1, got $code"
+
+# One assertion per error class the contract names. The grep is on the message
+# text so a reworded message fails loudly rather than passing on a stale match.
+expect() {
+  local label="$1" pattern="$2"
+  if grep -qF -- "$pattern" <<<"$out"; then ok "$label"; else
+    bad "$label — no line matching: $pattern"
+  fi
+}
+
+expect "P1 ungrounded raw"          "UNGROUNDED: no non-.md sibling artifact"
+expect "P1 sources: names a note"   "names \`notes/note.md\` — a note is never a source"
+expect "P1 sources: path missing"   "names \`raw/missing.txt\`, which is not on disk"
+expect "P1 sources: file empty"     "names \`raw/empty.txt\`, which is empty"
+expect "P1 sources: .md under raw/" "names \`raw/prose-beside.md\` — a .md under raw/ is not an artifact"
+expect "P1 basename-guess link"     "\`[[raw/nested/clean-source.txt]]\` does not resolve"
+expect "P1 basename-guess hint"     "full path or fail"
+expect "P1 notes link unresolved"   "\`[[notes/absent-note.md]]\` does not resolve"
+expect "P2 sidecar missing"         "has no no-sidecar.txt.prov.yml"
+expect "P2 sidecar bytes mismatch"  "sidecar declares 999999"
+expect "P2 sidecar sha256 mismatch" "sha256 mismatch"
+expect "P3 quote not in artifact"   "quote attributed to \`raw/clean-source.txt\` is not in it"
+expect "P3 locus past end"          "locus line 9999 exceeds"
+expect "P6 negation undeclared"     "negative or closing claim with no \`## Search"
+expect "marker survives"            "NEEDS-FETCH marker in a shipped page"
+expect "prose-in-raw warning"       "prose in raw/ — belongs in notes/"
+expect "page line ceiling error"    "601 lines, over the 600 ceiling"
+expect "page line ceiling warning"  "401 lines, approaching the 600 ceiling"
+expect "root byte ceiling error"    "bytes, over the 100000 ceiling"
+expect "root byte ceiling warning"  "bytes, approaching the 100000 ceiling"
+
+# The other half of the suite: the pages authored to be clean must not appear
+# anywhere in the output. A linter that flags everything passes every expect()
+# above and is still worthless.
+for quiet in wiki/clean.md wiki/declared.md; do
+  if grep -qF -- "$quiet" <<<"$out"; then
+    bad "$quiet should produce no findings, but was named:"
+    grep -F -- "$quiet" <<<"$out" >&2
+  else
+    ok "$quiet produces no findings"
+  fi
+done
+
+# Exact counts. These are a golden number over a fixture this repo controls, so
+# a drift is a real signal: either a check changed, or the fixture grew and the
+# expected set was not updated with it. Update the numbers deliberately.
+want_errors=16
+want_warnings=3
+summary="$(tail -n 1 <<<"$out")"
+if [[ "$summary" == "$want_errors error(s), $want_warnings warning(s), 0 note(s)" ]]; then
+  ok "finding counts: $summary"
+else
+  bad "finding counts: want $want_errors error(s), $want_warnings warning(s), 0 note(s); got: $summary"
+fi
+
+# --quiet prints the summary line and nothing else.
+qout="$(python3 "$LINT" --root "$DIRTY" --quiet 2>&1)"
+[[ "$qout" == "$summary" ]] && ok "--quiet prints only the summary" \
+                            || bad "--quiet output: want '$summary', got '$qout'"
+
+# ---------------------------------------------------------------- clean root
+
+out="$(python3 "$LINT" --root "$CLEAN" 2>&1)"
+code=$?
+[[ $code -eq 0 ]] && ok "clean fixture exits 0" \
+                  || bad "clean fixture exit: want 0, got $code"
+if [[ "$(tail -n 1 <<<"$out")" == "0 error(s), 0 warning(s), 0 note(s)" ]]; then
+  ok "clean fixture is silent"
+else
+  bad "clean fixture is not silent:"
+  echo "$out" >&2
+fi
+
+# ---------------------------------------------------------------- the gate
+
+# The gate is what protects a wiki in practice: lint after the fact tells you a
+# page is forged, the gate declines to write it. Drive it the way Claude Code
+# does — hook payload on stdin, meaning read from the exit code.
+
+cat >"$TMP/true-quote.md" <<'PAGE'
+---
+title: Grind setting
+sources:
+  - raw/clean-source.txt
+---
+
+# Grind setting
+
+The trial held one variable fixed ([[raw/clean-source.txt]], line 5: "Grind setting was held constant; basket geometry was not varied.").
+PAGE
+
+cat >"$TMP/fabricated-quote.md" <<'PAGE'
+---
+title: Grind setting
+sources:
+  - raw/clean-source.txt
+---
+
+# Grind setting
+
+The trial held one variable fixed ([[raw/clean-source.txt]], line 5: "Grind setting was varied across nine steps and basket geometry across four.").
+PAGE
+
+gate() {  # gate <tool> <page-path> <content-file> -> exit code
+  python3 "$TOOL" payload "$1" "$DIRTY" "$2" "$3" | python3 "$GATE" >/dev/null 2>&1
+  echo $?
+}
+
+code="$(gate Write "$DIRTY/wiki/new.md" "$TMP/fabricated-quote.md")"
+[[ "$code" -eq 2 ]] && ok "gate blocks a fabricated quote on Write (exit 2)" \
+                    || bad "gate on fabricated Write: want 2, got $code"
+
+code="$(gate Write "$DIRTY/wiki/new.md" "$TMP/true-quote.md")"
+[[ "$code" -eq 0 ]] && ok "gate passes a true quote on Write (exit 0)" \
+                    || bad "gate on true Write: want 0, got $code"
+
+# The Edit path replaces clean.md's real quotation with a fabricated one. The
+# anchor must genuinely occur in the target — the gate rebuilds the post-edit
+# text with str.replace, so an anchor that misses leaves the file unchanged and
+# the gate passes it, which is correct behavior and a worthless assertion.
+TRUE_QUOTE='Measured across 48 shots on a single machine, mean yield was 19.4 percent with a standard deviation of 1.2 points.'
+FAKE_QUOTE='Measured across 48 shots the mean yield was 91 percent and reached significance.'
+
+edit_gate() {  # edit_gate <old> <new> -> exit code
+  python3 "$TOOL" payload-edit "$DIRTY" "$DIRTY/wiki/clean.md" "$1" "$2" \
+    | python3 "$GATE" >/dev/null 2>&1
+  echo $?
+}
+
+grep -qF -- "$TRUE_QUOTE" "$DIRTY/wiki/clean.md" \
+  && ok "Edit anchor really occurs in clean.md" \
+  || bad "Edit anchor is not in clean.md — the Edit assertions below prove nothing"
+
+code="$(edit_gate "$TRUE_QUOTE" "$FAKE_QUOTE")"
+[[ "$code" -eq 2 ]] && ok "gate blocks a fabricated quote on Edit (exit 2)" \
+                    || bad "gate on fabricated Edit: want 2, got $code"
+
+code="$(edit_gate "$TRUE_QUOTE" "$TRUE_QUOTE")"
+[[ "$code" -eq 0 ]] && ok "gate passes a true quote on Edit (exit 0)" \
+                    || bad "gate on true Edit: want 0, got $code"
+
+# Everything that is not a write to a wiki/ page passes straight through, and a
+# blocking gate that cannot be escaped by writing elsewhere is the point.
+code="$(gate Write "$DIRTY/notes/scratch.md" "$TMP/fabricated-quote.md")"
+[[ "$code" -eq 0 ]] && ok "gate ignores writes outside wiki/ (exit 0)" \
+                    || bad "gate on notes/ write: want 0, got $code"
+
+code="$(gate Write "$DIRTY/wiki/new.txt" "$TMP/fabricated-quote.md")"
+[[ "$code" -eq 0 ]] && ok "gate ignores non-.md writes (exit 0)" \
+                    || bad "gate on .txt write: want 0, got $code"
+
+# A gate that crashes on junk stdin is a gate that blocks every write in the
+# host wiki the day something upstream changes shape.
+echo 'not json at all' | python3 "$GATE" >/dev/null 2>&1
+code=$?
+[[ $code -eq 0 ]] && ok "gate passes through malformed stdin (exit 0)" \
+                  || bad "gate on malformed stdin: want 0, got $code"
+
+# The block reason has to reach the model, not just the exit code.
+reason="$(python3 "$TOOL" payload Write "$DIRTY" "$DIRTY/wiki/new.md" \
+          "$TMP/fabricated-quote.md" | python3 "$GATE" 2>&1 >/dev/null)"
+if grep -qF "Fix the evidence, not the wording" <<<"$reason"; then
+  ok "gate returns the block reason on stderr"
+else
+  bad "gate block reason missing from stderr; got: $reason"
+fi
+
+# ---------------------------------------------------------------- summary
+
+echo ""
+echo "Passed: $pass"
+echo "Failed: $fail"
+exit $((fail > 0 ? 1 : 0))

@@ -1,0 +1,1 @@
+A short artifact whose sidecar declares the wrong byte count.

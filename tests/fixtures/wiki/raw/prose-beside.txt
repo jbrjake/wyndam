@@ -1,0 +1,2 @@
+Pre-infusion wets the puck at low pressure before the extraction ramp.
+In this trial the wetting phase ran for six seconds at three bar.

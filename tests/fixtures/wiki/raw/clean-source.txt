@@ -1,0 +1,5 @@
+Extraction yield is the percentage of dry coffee mass dissolved into the cup.
+Measured across 48 shots on a single machine, mean yield was 19.4 percent
+with a standard deviation of 1.2 points. The association with panel-rated
+sweetness was positive but did not reach significance at the stated alpha.
+Grind setting was held constant; basket geometry was not varied.

@@ -1,0 +1,9 @@
+# Deliberately wrong `sha256` — 64 hex zeros, which nothing hashes to.
+# Hardcoded for the same reason as bytes-mismatch: a wrong value cannot rot.
+artifact: "raw/hash-mismatch.txt"
+obtained: fetch
+obtained-at: 2026-08-19T14:08:19Z
+obtained-from: "https://example.invalid/hash-mismatch.txt"
+obtained-by: WebFetch
+bytes: AUTO
+sha256: 0000000000000000000000000000000000000000000000000000000000000000

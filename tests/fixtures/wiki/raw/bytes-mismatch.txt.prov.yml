@@ -1,0 +1,9 @@
+# Deliberately wrong `bytes`. Hardcoded, not AUTO: a wrong value stays wrong
+# no matter how the artifact beside it changes, so this case cannot rot.
+artifact: "raw/bytes-mismatch.txt"
+obtained: fetch
+obtained-at: 2026-08-19T14:07:02Z
+obtained-from: "https://example.invalid/bytes-mismatch.txt"
+obtained-by: WebFetch
+bytes: 999999
+sha256: AUTO
