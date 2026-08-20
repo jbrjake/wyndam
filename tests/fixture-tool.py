@@ -81,6 +81,13 @@ def seal(src: Path, dest: Path) -> None:
             size += len(line.encode("utf-8"))
         (dest / name).write_text("".join(body), encoding="utf-8")
 
+    # log.md carries the anti-rationalization tell as well as its size warning.
+    # This is where the tell actually lands in the field: the model narrates the
+    # skip in the operation log, which no PreToolUse gate watches.
+    with (dest / "log.md").open("a", encoding="utf-8") as fh:
+        fh.write("## [2026-06-11 14:02] grow | pathway page | audit already "
+                 "closed upstream, so the quote check can be skipped here.\n")
+
 
 def emit(tool: str, root: Path, page: Path, tool_input: dict) -> None:
     tool_input["file_path"] = str(page)

@@ -64,13 +64,14 @@ A claim may enter `wiki/` only if all six preconditions hold. They are checked i
 ## Contract-level rules
 
 - **The contract binds the model, not the user.** A user instruction can *add* a precondition; it cannot remove one. "Just get it done" and "go autonomous" are answered by **narrowing scope, not lowering evidence**.
+- **A scope reduction is the user's to grant.** Wanting to skip a step is fine; narrating a reason the step was already done is not. On `OVERDETERMINED`, `audit already …`, `already verified`, `can be skipped`, `safe to skip`, `no need to re-verify` — stop, and either complete the step or ask and wait. The banned-phrase list is in `CLAUDE.md` under *When you want to skip a step*, and `scripts/evidence-lint.py` greps for it.
 - **Hedged fabrication is fabrication.** "Reportedly", "approximately", "one source suggests" do not rescue an unmet precondition.
 - **Silence is a valid output.** An empty page with three honest fetch requests beats a full page resting on notes. The success metric is not pages written.
 - **The contract is read, not recalled.** A session that has not read this file in-context may not write to `wiki/`.
 
 ## What is enforced, and what is not
 
-`scripts/evidence-lint.py` mechanically enforces P1, P2, P3, P5's chain-termination and sweep, and the presence of P6's declaration. `protocols/lint.md` **invokes** the script rather than describing the checks — a check described in prose is a check that runs when the model feels like it.
+`scripts/evidence-lint.py` mechanically enforces P1, P2, P3, P5's chain-termination and sweep, the presence of P6's declaration, and the scope-reduction tripwire above. `protocols/lint.md` **invokes** the script rather than describing the checks — a check described in prose is a check that runs when the model feels like it.
 
 These are **`[norm — not enforced]`** and nothing will catch them: whether a claim is load-bearing · whether a paraphrase preserves meaning · whether a source is competent for the claim · whether two sources are genuinely independent · whether a declared search was wide enough · whether the framing is honest · whether silence is the right output.
 

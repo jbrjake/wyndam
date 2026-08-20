@@ -98,6 +98,15 @@ A claim may enter `wiki/` only if all six preconditions hold. They are checked i
 
 The contract binds the model, not the user: an instruction can *add* a precondition, never remove one. "Just get it done" is answered by narrowing scope, not lowering evidence. Hedged fabrication is fabrication. Silence is a valid output — the success metric is not pages written.
 
+## When you want to skip a step
+The failure mode is not refusing expensive work. It is narrating a reason the work was already done. These are the tells, and here they are a **hard stop**, not a style note:
+
+> `OVERDETERMINED` · `audit already …` · `already audited` · `already verified` · `can be skipped` · `safe to skip` · `no need to re-verify`
+
+Writing one means stop — not soften it and continue. Then do exactly one of two things: **complete the step**, or **ask the user for the scope reduction and wait for the answer**. A reduction the user grants is fine. One you grant yourself is the failure this rule exists for. There is no third option, and "I'll flag it and move on" is the third option in disguise.
+
+`scripts/evidence-lint.py` greps for these phrases in `wiki/` pages and in the append-only files. A rationalization that gets past a human in the moment is refused at write time in a page, and fails the next lint in `log.md`.
+
 ## Directory contract
 `raw/` is defined by **provenance, not location**. "I wrote a curated note" and "I downloaded the paper" must produce different directories.
 
@@ -164,7 +173,7 @@ The template's section order is deliberate and downstream protocols rely on it:
 2. **Scope** is second because every other decision (which sources to accept, which pages to write) is bounded by it.
 3. **Voice** precedes vocabulary so the writer knows the register before learning the words.
 4. **Canonical vocabulary** precedes Source policy because rejecting a source for using a non-canonical term is a real lint outcome.
-5. **Source policy**, the **Epistemic philosophy** paragraph, and the **Evidence contract** form the wiki's epistemology, before any operational instructions. The contract sits above the dispatch table because it gates every protocol below it.
+5. **Source policy**, the **Epistemic philosophy** paragraph, the **Evidence contract**, and **When you want to skip a step** form the wiki's epistemology, before any operational instructions. The contract sits above the dispatch table because it gates every protocol below it, and the skip-a-step tripwire sits directly under the contract because it is what the contract costs — the rule is read where the pressure to break it is felt.
 6. **Directory contract** and **Page-type taxonomy** are the structural rules.
 7. **Operating protocols** is the dispatch table — the last thing read before action.
 8. **Linking conventions**, **Growth posture**, and **Append on every operation** are operational fine print.

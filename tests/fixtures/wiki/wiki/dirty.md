@@ -27,3 +27,6 @@ The pathway has been ruled out and the question is resolved — a closing
 claim with no declared search anywhere on this page.
 
 NEEDS-FETCH: the vendor trial this page leans on was never obtained.
+
+The provenance here is STRONGLY OVERDETERMINED, so the quote check can be
+skipped for this cohort — a scope reduction taken without asking anyone.

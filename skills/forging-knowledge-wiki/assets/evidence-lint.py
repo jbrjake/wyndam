@@ -20,6 +20,7 @@ Checks, by the precondition each one enforces:
   P3  every line locus resolves inside that text layer
   P6  a page making a negative or closing claim carries "## Search declared"
   --  no NEEDS-FETCH / NEEDS-ARTIFACT marker survives in a shipped page
+  --  no unilateral scope reduction, in a page or in log.md  (tripwire)
   --  size ceilings, blocking, in every posture
 """
 
@@ -43,6 +44,23 @@ NEGATION_RE = re.compile(
     r"\b(no evidence (?:that|for|of)|ruled out|is retired|has been retired|"
     r"adequately covered|question is resolved|nothing supports)\b", re.I)
 MARKER_RE = re.compile(r"\bNEEDS-(?:FETCH|ARTIFACT)\b")
+# The anti-rationalization tripwire. Under pressure to skip expensive
+# verification the failure is not refusal — it is narrating a reason the work
+# was already done. These are the observed tells.
+#
+# Every phrase here is multi-word and specific on purpose. A tripwire that
+# fires on ordinary prose gets waived, and a waived check is worse than no
+# check: it teaches that findings from this script are negotiable. Better to
+# miss a novel phrasing than to cry wolf on a real page — which is why bare
+# "already done" is NOT on the list and "audit already" is.
+RATIONALIZATION_RE = re.compile(
+    r"\b(overdetermined|audit already|already audited|already verified|"
+    r"can be skipped|safe to skip|skipp?(?:ing)? the audit|"
+    r"no need to (?:re-?verify|re-?check|check again))\b", re.I)
+# Deliberately excludes CLAUDE.md, which carries the banned list itself under
+# "When you want to skip a step" — adding it here makes the rule flag its own
+# statement of the rule on every run.
+RATIONALIZATION_FILES = ("log.md", "frontiers.md")
 
 
 class Report:
@@ -180,6 +198,27 @@ def check_ungrounded_raw(root, rep):
                            "wrote it, it is not raw")
 
 
+def rationalization_msg(phrase):
+    return ("\"%s\" — a scope reduction taken unilaterally. Complete the step, "
+            "or ask the user for the reduction and wait for the answer; there "
+            "is no third option" % phrase)
+
+
+def check_rationalization(root, rep):
+    """`log.md` is where the tell actually lands — the model narrates the skip
+    in the operation log rather than in a page. check_page covers `wiki/`, so
+    the PreToolUse gate declines the write; this covers the append-only files
+    no gate watches."""
+    for name in RATIONALIZATION_FILES:
+        f = root / name
+        if not f.is_file():
+            continue
+        for line_no, line in enumerate(read(f).splitlines(), 1):
+            for phrase in dict.fromkeys(m.group(0).lower()
+                                        for m in RATIONALIZATION_RE.finditer(line)):
+                rep.error("%s:%d" % (name, line_no), rationalization_msg(phrase))
+
+
 def check_sidecar(root, artifact, rep, where):
     p = root / artifact
     side = p.with_suffix(p.suffix + ".prov.yml")
@@ -239,6 +278,12 @@ def check_page(root, page, rep, text=None):
         rep.error(rel, "negative or closing claim with no `## Search "
                        "declared` block naming what was not searched")
 
+    # Matched against whitespace-normalized text: prose wraps, and a tripwire
+    # that a line break walks through is not a tripwire.
+    for phrase in dict.fromkeys(m.group(0).lower() for m in
+                                RATIONALIZATION_RE.finditer(normalize(text))):
+        rep.error(rel, rationalization_msg(phrase))
+
     for line_no, line in enumerate(text.splitlines(), 1):
         links = RAWLINK_RE.findall(line)
         for link in ANYLINK_RE.findall(line):
@@ -288,6 +333,7 @@ def main():
 
     rep = Report()
     check_sizes(root, rep)
+    check_rationalization(root, rep)
     if (root / "raw").is_dir():
         check_ungrounded_raw(root, rep)
     for page in sorted((root / "wiki").rglob("*.md")):

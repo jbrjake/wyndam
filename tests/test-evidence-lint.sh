@@ -76,6 +76,14 @@ expect() {
   fi
 }
 
+# For the few assertions that must tolerate a generated line number.
+expect_re() {
+  local label="$1" pattern="$2"
+  if grep -qE -- "$pattern" <<<"$out"; then ok "$label"; else
+    bad "$label — no line matching /$pattern/"
+  fi
+}
+
 expect "P1 ungrounded raw"          "UNGROUNDED: no non-.md sibling artifact"
 expect "P1 sources: names a note"   "names \`notes/note.md\` — a note is never a source"
 expect "P1 sources: path missing"   "names \`raw/missing.txt\`, which is not on disk"
@@ -91,6 +99,13 @@ expect "P3 quote not in artifact"   "quote attributed to \`raw/clean-source.txt\
 expect "P3 locus past end"          "locus line 9999 exceeds"
 expect "P6 negation undeclared"     "negative or closing claim with no \`## Search"
 expect "marker survives"            "NEEDS-FETCH marker in a shipped page"
+expect "tripwire in a page"         "\`wiki/dirty.md\` — \"overdetermined\""
+expect_re "tripwire in log.md"      '^- `log\.md:[0-9]+` — "audit already"'
+expect "tripwire names both exits"  "ask the user for the reduction and wait"
+# dirty.md wraps "can be / skipped" across a line break. Prose wraps constantly,
+# so a tripwire a newline walks through is not a tripwire — this asserts the
+# match runs on whitespace-normalized text and not on raw lines.
+expect "tripwire crosses a wrap"    "\`wiki/dirty.md\` — \"can be skipped\""
 expect "prose-in-raw warning"       "prose in raw/ — belongs in notes/"
 expect "page line ceiling error"    "601 lines, over the 600 ceiling"
 expect "page line ceiling warning"  "401 lines, approaching the 600 ceiling"
@@ -112,7 +127,7 @@ done
 # Exact counts. These are a golden number over a fixture this repo controls, so
 # a drift is a real signal: either a check changed, or the fixture grew and the
 # expected set was not updated with it. Update the numbers deliberately.
-want_errors=16
+want_errors=20
 want_warnings=3
 summary="$(tail -n 1 <<<"$out")"
 if [[ "$summary" == "$want_errors error(s), $want_warnings warning(s), 0 note(s)" ]]; then
@@ -206,6 +221,25 @@ code="$(edit_gate "$TRUE_QUOTE" "$FAKE_QUOTE")"
 code="$(edit_gate "$TRUE_QUOTE" "$TRUE_QUOTE")"
 [[ "$code" -eq 0 ]] && ok "gate passes a true quote on Edit (exit 0)" \
                     || bad "gate on true Edit: want 0, got $code"
+
+# The tripwire has to block at the gate too. A rationalization that only fails
+# the next lint has already been written down, and the whole design rule is to
+# put the mechanical gate before the fact rather than after it.
+cat >"$TMP/rationalized.md" <<'PAGE'
+---
+title: Grind setting
+sources:
+  - raw/clean-source.txt
+---
+
+# Grind setting
+
+The provenance is STRONGLY OVERDETERMINED, so the quote check can be skipped.
+PAGE
+
+code="$(gate Write "$DIRTY/wiki/new.md" "$TMP/rationalized.md")"
+[[ "$code" -eq 2 ]] && ok "gate blocks a unilateral scope reduction (exit 2)" \
+                    || bad "gate on rationalized Write: want 2, got $code"
 
 # Everything that is not a write to a wiki/ page passes straight through, and a
 # blocking gate that cannot be escaped by writing elsewhere is the point.
