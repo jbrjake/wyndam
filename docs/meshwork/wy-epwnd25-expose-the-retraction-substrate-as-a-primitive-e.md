@@ -17,7 +17,7 @@ To actually reach leras, either bump `.meshwork-version` once a release implemen
 
 Wyndam wikis need transitive retraction: withdraw support for a claim, and every claim whose justification is now empty retracts automatically, while claims with surviving alternative support stay. That is a justification-based truth maintenance system, and leras already has the primitive — a standing anti-join firing and un-firing on support's zero crossings, transitively via the DRed cone.
 
-The ladder from the current hand-rolled workaround to the real thing is written up at `../../../DESIGN-retraction-substrate.md` (portfolio root, outside this repo).
+The ladder from the current hand-rolled workaround to the real thing is written up at `../../../portfolio/DESIGN-retraction-substrate.md` (portfolio root, outside this repo).
 
 What wyndam would need from leras: the retraction behavior reachable by an external consumer whose "facts" are a markdown citation graph — pages citing artifacts, artifacts supporting claims — rather than leras's own internal relations.
 
