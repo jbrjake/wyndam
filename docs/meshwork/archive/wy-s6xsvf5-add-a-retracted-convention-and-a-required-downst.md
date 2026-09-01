@@ -1,7 +1,7 @@
 ---
 id: wy-s6xsvf5
 title: Add a Retracted convention and a required downstream sweep
-status: open
+status: done
 labels: [p1]
 verify: contains skills/forging-knowledge-wiki/references/schema-template.md /## Retracted/
 docs:
@@ -23,3 +23,4 @@ Cross-project note: this task ships only the wyndam-local workaround and is not 
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-09-01T19:42Z open→done — verify exit 0 @ dbaf9f8
