@@ -1,7 +1,7 @@
 ---
 id: wy-vzkv5a8
 title: Reconcile the contradictory output lengths in protocol-source-quality.md
-status: open
+status: done
 labels: [p2]
 verify: contains skills/forging-knowledge-wiki/references/protocol-source-quality.md /assembled length:/
 docs:
@@ -17,3 +17,5 @@ The verify asserts the single labeled statement exists — a bare grep for eithe
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-09-01T20:03Z open→doing — claimed by claude (a0d4d94b)
+- 2026-09-01T20:06Z doing→done — verify exit 0 @ c3dcceb+1
