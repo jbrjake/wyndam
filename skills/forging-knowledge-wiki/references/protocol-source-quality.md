@@ -29,7 +29,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 
 ## Assembly recipe
 
-The skill assembles `<wiki>/protocols/source-quality.md` by executing these five steps in order. Steps 1-3 lift content from `references/source-discrimination.md` verbatim (no rewording — the master playbook is the canonical phrasing); steps 4-5 do the per-wiki specialization that justifies generating a separate file at all.
+The skill assembles `<wiki>/protocols/source-quality.md` by executing these seven steps in order. Steps 1-3 lift content from `references/source-discrimination.md` verbatim (no rewording — the master playbook is the canonical phrasing); steps 4-5 do the per-wiki specialization that justifies generating a separate file at all; steps 6-7 finish and check the assembly.
 
 1. **Copy the tiering model section + Parts 1, 4, 5, 6 from `references/source-discrimination.md` verbatim.** Universal — every wiki uses them. Locate by literal section headers: `## The tiering model`, `## Part 1 — Universal framework`, `## Part 4 — Cross-source verification rules`, `## Part 5 — Operational checklist`, `## Part 6 — Indie / long-tail authoritative content`. Copy from each header through the line before the next `## ` (or EOF). Without Parts 1 + the tiering model, per-wiki references to "tier 1 / tier 2 / primary vs secondary" would be unanchored.
 
@@ -48,7 +48,7 @@ The skill assembles `<wiki>/protocols/source-quality.md` by executing these five
 
    News-catalog default rule: every domain might benefit from the news catalog if the wiki ingests news at all. Default — include the news catalog if the user's source posture (interview step 6) is `web-research-heavy` or `mixed`; skip it for `paper-heavy` or `interview-heavy` postures. When the user's domain spans multiple packs, copy the union of relevant catalogs; when in doubt about a borderline catalog, copy it.
 
-3. **From Part 3, always copy the AI-slop and bad-faith subsections** (universally relevant to any domain that ingests web content). Copy the disinfo and astroturf subsections only if the domain involves news, politics, or contemporary history — i.e., the chosen page-type pack is one of: `history`, `general-research`, OR the user's epistemic flags (interview step 5) reference politics, propaganda, or disinfo explicitly. Skip disinfo/astroturf in pure technical wikis (e.g., a `software-engineering`-only wiki) where they are noise weight reducing the file's signal-to-length ratio.
+3. **From Part 3, always copy the AI-slop and bad-faith subsections** (universally relevant to any domain that ingests web content). Copy the SEO-slop subsection when the domain is consumer-facing. Copy the disinfo and astroturf subsections only if the domain involves news, politics, or contemporary history — i.e., the chosen page-type pack is one of: `history`, `general-research`, OR the user's epistemic flags (interview step 5) reference politics, propaganda, or disinfo explicitly. Skip disinfo/astroturf in pure technical wikis (e.g., a `software-engineering`-only wiki) where they are noise weight reducing the file's signal-to-length ratio.
 
 4. **Build a "Domain-specific policy" section AT THE TOP of the generated file** (after the Contents TOC and the When-this-applies section, before any injected catalogs). Interpolate the five user-answer markers as a YAML block:
 
@@ -64,7 +64,13 @@ The skill assembles `<wiki>/protocols/source-quality.md` by executing these five
 
 5. **Inject `{{DOMAIN_NAME}}` into all references** in the assembled body that say "this wiki", "this domain", or `<domain>`. The generated file should read as native to the domain, not as a generic playbook with the domain name bolted onto the title.
 
-After all five steps, regenerate the Contents TOC to reflect the actual injected sections (the placeholder note in the template body flags this requirement). The expected length of the assembled per-wiki file is 150-250 lines depending on the page-type pack and how many catalogs and slop subsections were injected — short enough that the wiki maintainer will read it, long enough to be self-contained for routine ingest decisions without consulting the master.
+6. **Regenerate the Contents TOC** so it lists the sections actually injected (the placeholder note in the template body flags this requirement). A TOC describing the skeleton is a TOC describing a file that no longer exists.
+
+7. **Count the lines and read the count as a checksum.** `wc -l` the assembled file.
+
+   **assembled length: 280-390 lines.** This is the single canonical statement of the number; nothing else in wyndam states it, and `source-discrimination.md` section 10 points here. It is not a style target — it is the arithmetic of what steps 1-3 copy: 41 lines of skeleton, 203 of universal sections (tiering model + Parts 1, 4, 5, 6), 8-84 of Part 2 catalogs, 23-41 of Part 3 subsections, plus the regenerated TOC. The narrowest pack (`software-engineering`, paper-heavy, no slop conditionals) lands near the floor; `general-research` with every catalog lands near the ceiling.
+
+   A count outside the band means the recipe was not followed, and the fix is always in the assembly rather than in the prose. Below it, a section named in steps 1-3 was skipped. Above it, something was copied that no step names — in the field this file generated at **446 lines**, which is the master playbook copied nearly whole. Do not trim wording to fit, and do not widen the band; re-assemble and re-count. If a Part grows or a catalog is added, recompute the band from the section line counts rather than adjusting it by feel.
 
 ## TEMPLATE START
 

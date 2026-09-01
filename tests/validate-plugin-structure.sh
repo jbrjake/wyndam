@@ -146,6 +146,89 @@ if [[ -f "$skill_md" ]]; then
   done < <(grep -oE 'references/[a-z0-9-]+\.md' "$skill_md" | sort -u)
 fi
 
+# Check 8: the assembled-length band is still the arithmetic of the recipe
+#
+# `protocol-source-quality.md` states one `assembled length:` band, and that
+# number is a checksum on the assembly rather than a style target — so it rots
+# the moment `source-discrimination.md` grows a catalog or a Part. This
+# recomputes it from the section line counts and fails when the declared band
+# no longer brackets what the recipe would actually produce. The file carried
+# two disagreeing numbers (150-250 and 200-350) while generating at 446; this
+# is what stops that from happening again quietly.
+band=$("$PY" - "$skill_dir" <<'PY' 2>&1
+import re, sys
+from pathlib import Path
+
+TOC = 12          # one TOC line per injected section, regenerated at step 6
+SLACK = 60        # how much wider than the true interval the band may be
+
+ref = Path(sys.argv[1]) / "references"
+sd = (ref / "source-discrimination.md").read_text().splitlines()
+psq = (ref / "protocol-source-quality.md").read_text()
+
+
+heads = [(len(m.group(1)), m.group(2).strip(), i)
+         for i, ln in enumerate(sd) if (m := re.match(r"^(#{1,6}) (.+)", ln))]
+
+
+def span(j):
+    """Lines from heading j through the line before the next heading at its own
+    level or shallower."""
+    lvl, _, start = heads[j]
+    for lvl2, _, s2 in heads[j + 1:]:
+        if lvl2 <= lvl:
+            return s2 - start
+    return len(sd) - start
+
+
+def children(prefix):
+    """(title, size) for the H3s inside the H2 whose title starts with prefix.
+    Found by position, not by name, so renaming a catalog does not silently
+    drop it from the arithmetic."""
+    top = next((j for j, (lvl, t, _) in enumerate(heads)
+                if lvl == 2 and t.startswith(prefix)), None)
+    if top is None:
+        sys.exit("no `## %s...` in source-discrimination.md" % prefix)
+    out = []
+    for j in range(top + 1, len(heads)):
+        if heads[j][0] <= 2:
+            break
+        if heads[j][0] == 3:
+            out.append((heads[j][1], span(j)))
+    return out
+
+
+universal = sum(span(j) for j, (lvl, t, _) in enumerate(heads) if lvl == 2
+                and (t == "The tiering model" or re.match(r"Part [1456] ", t)))
+part2 = children("Part 2")
+part3 = children("Part 3")
+part3_always = [s for t, s in part3 if re.search(r"AI slop|Bad-faith", t)]
+
+body = psq.split("## TEMPLATE START", 1)[1].split("## TEMPLATE END", 1)[0]
+skeleton = sum(1 for ln in body.splitlines()
+               if not ln.startswith("~~~~") and "<!-- INJECT" not in ln)
+
+fixed = skeleton + universal + 4        # +4: the Part 2 and Part 3 wrappers
+lo = fixed + min(s for _, s in part2) + sum(part3_always)
+hi = fixed + sum(s for _, s in part2) + sum(s for _, s in part3) + TOC
+
+m = re.search(r"assembled length: (\d+)-(\d+) lines", psq)
+if not m:
+    sys.exit("no `assembled length: N-M lines` statement in "
+             "protocol-source-quality.md")
+dlo, dhi = int(m.group(1)), int(m.group(2))
+if dlo > lo + TOC or dhi < hi:
+    sys.exit("declared %d-%d does not bracket the computed %d-%d — recompute "
+             "the band from the section line counts" % (dlo, dhi, lo, hi))
+if (dhi - dlo) - (hi - lo) > SLACK:
+    sys.exit("declared %d-%d is %d lines wider than the computed %d-%d — a band "
+             "that loose checks nothing" % (dlo, dhi, (dhi - dlo) - (hi - lo),
+                                            lo, hi))
+print("assembled length: declared %d-%d, computed %d-%d" % (dlo, dhi, lo, hi))
+PY
+)
+if [[ $? -eq 0 ]]; then ok "$band"; else err "$band"; fi
+
 # Summary
 echo ""
 echo "Errors:   $errors"

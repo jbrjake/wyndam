@@ -217,12 +217,13 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 4. **Source-quality protocol assembly.** `protocol-source-quality.md` is not a single template — it is a recipe. Follow it:
    - Load `references/source-discrimination.md`.
-   - Copy Parts 4, 5, and 6 verbatim into the output.
+   - Copy the tiering model and Parts 1, 4, 5, and 6 verbatim into the output. All five are universal: without the tiering model and Part 1 every later "tier 2", "primary", "secondary" in the file is unanchored.
    - Copy the Part 2 catalogs that match the chosen pack (use the pack→catalog mapping at the top of `source-discrimination.md`).
-   - Copy the AI-slop and bad-faith subsections from Part 3 unconditionally.
+   - Copy the AI-slop and bad-faith subsections from Part 3 unconditionally; the SEO-slop subsection when the domain is consumer-facing.
    - Copy the disinfo and astroturf subsections from Part 3 only if the domain calls for them (politics, public health, security, finance — see the trigger list in the recipe).
    - Inject the user's Step 5 sub-answers (a–e) into the marked policy slots.
    - Apply Part 5 elevation patterns gated by the Step 6 source posture.
+   - Regenerate the TOC, then `wc -l` the result and check it against the `assembled length:` band in the recipe. Outside the band, the assembly is wrong — re-assemble rather than trimming the prose to fit.
 
 5. **Obsidian compliance check.** Load `references/obsidian-conventions.md`. Verify two things on the generated `CLAUDE.md` (and on every protocol file): the frontmatter matches the documented standard, and every wikilink uses the documented `[[target]]` or `[[target|alias]]` syntax. Fix violations before any write hits disk.
 
