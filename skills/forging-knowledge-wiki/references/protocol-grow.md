@@ -84,6 +84,7 @@ The selected mode is recorded in the current log period at step 1 so the audit t
    - Write `wiki/<category>/<slug>.md` with the required frontmatter from `protocols/page-types.md`.
    - Canonical vocabulary from `CLAUDE.md` for the wiki's own prose; **quote load-bearing claims verbatim** — character-exact, attributed, with a locus (`p.12`, `§Results ¶3`). Cleaned up is not a quote. Paraphrase only as labeled commentary in `## Wiki framing`, never as source content.
    - Insert `[[wikilinks]]` to existing pages — verify with grep first that the target page actually exists. Do not link to pages that have not been written yet; queue those links for the next cohort.
+   - **Say which links carry weight.** A claim taken from another page rather than from an artifact is written `via [[Page]]`; without the mark it reads as navigation and the inheritance is lost. Several artifacts on one claim are joint support unless the line says `or` between them. Both cost a word at write time and cannot be recovered afterwards — a later reader cannot tell what a page inherited, and neither can a retraction.
    - Cross-add backlinks: every page linked-to gets a reciprocal `[[<new-page>]]` in its see-also section.
    - Update `index.md` with the new entry and one-line summary.
    - Append to the current log period (`log/YYYY-MM.md`): `## [YYYY-MM-DD HH:MM] grow | <title> | <one-line summary>`.

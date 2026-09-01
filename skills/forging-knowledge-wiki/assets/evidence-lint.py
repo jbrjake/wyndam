@@ -31,6 +31,7 @@ Checks, by the precondition each one enforces:
   --  the CLAUDE.md vocabulary table is still a lint baseline: 20 rows fires
       the consolidation trigger, and a row is earned at 3 pages
   --  every coordination file the protocols write into exists  (bootstrap)
+  --  a claim resting on another page says so: `via [[Page]]`, not a bare link
   --  every notes/verify/*.verify.md names a real page and the commit it read
       it at; a page that moved since is a STALE-VERIFICATION  (truth-audit.md)
 """
@@ -59,6 +60,16 @@ RAW_NAME_CAP = 80
 # `raw/<topic>/NN_<desc>.png` — the field's own convention for image evidence,
 # arrived at twice independently. The number is capture order.
 FRAME_RE = re.compile(r"^(\d{2,})_")
+# Derived support: `via [[Page]]` marks a claim inherited from another page,
+# which an unmarked wikilink cannot be told apart from navigation.
+LINK_RE = re.compile(r"\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]")
+VIA_RE = re.compile(r"\bvia\s+\[\[")
+HEADING_RE = re.compile(r"^#{2,6}\s+(.*)")
+NAV_HEADING_RE = re.compile(r"see also|related|backlink|cross-page|"
+                            r"further reading|index|contents|navigation|links$",
+                            re.I)
+LIST_ITEM_RE = re.compile(r"^\s*[-*+]\s|^\s*\d+[.)]\s")
+SENTENCE_RE = re.compile(r"[.!?](\s|$)")
 ROOT_FILES = ("index.md", "log.md", "frontiers.md", "CLAUDE.md", "STATE.md")
 TEXT_SUFFIXES = {".txt", ".md", ".html", ".htm", ".csv", ".json", ".xml"}
 MIN_QUOTE_LEN = 25
@@ -291,6 +302,55 @@ def check_image_runs(root, rep):
                      "the log. Never renumber: the frames are cited by path"
                      % (nums[0], nums[-1],
                         ", ".join("%02d" % n for n in missing[:8])))
+
+
+def check_inheritance(root, rep):
+    """Claims that rest on another page without saying so.
+
+    A wikilink in an assertion is either navigation or inherited support, and
+    markdown cannot tell them apart — so the convention marks the second kind
+    `via [[Page]]`. Unmarked, the edge is invisible, and it is the edge that
+    matters: in the field a fabricated source reached four levels deep because
+    level-3 pages inherited the phrasing without re-citing anything, and the
+    correction swept only the citers.
+
+    Measured against the deployed field wiki before this check was written:
+    677 lines of this shape across 68 of its 70 pages, against 301 links under
+    navigation headings and 156 on lines that also cite an artifact. Hence the
+    classification here, and hence one aggregate finding rather than 677 — a
+    report nobody can read is a report nobody reads.
+
+    A line carrying any `via [[…]]` counts as marked. Which link on the line
+    it marked is judgment, and this check does not pretend to have it.
+    """
+    per_page = {}
+    for page in sorted((root / "wiki").rglob("*.md")):
+        heading, n = "", 0
+        for line in read(page).splitlines():
+            m = HEADING_RE.match(line)
+            if m:
+                heading = m.group(1)
+                continue
+            links = LINK_RE.findall(line)
+            pages = [l for l in links if not l.startswith(("raw/", "notes/"))]
+            if not pages or NAV_HEADING_RE.search(heading):
+                continue
+            if any(l.startswith("raw/") for l in links) or VIA_RE.search(line):
+                continue
+            if LIST_ITEM_RE.match(line) and not SENTENCE_RE.search(line):
+                continue
+            n += 1
+        if n:
+            per_page[page.relative_to(root)] = n
+    if not per_page:
+        return
+    worst = sorted(per_page.items(), key=lambda kv: -kv[1])
+    rep.warn("wiki/", "%d assertion%s across %d page%s rest on a page link "
+                      "with no artifact and no `via` — mark inherited claims "
+                      "`via [[Page]]` or cite the artifact. Worst: %s"
+             % (sum(per_page.values()), "" if sum(per_page.values()) == 1
+                else "s", len(per_page), "" if len(per_page) == 1 else "s",
+                ", ".join("%s (%d)" % (p, n) for p, n in worst[:5])))
 
 
 def check_bootstrap(root, rep):
@@ -724,6 +784,7 @@ def main():
     check_log_rotation(root, rep)
     check_growth_ratio(root, rep)
     check_bootstrap(root, rep)
+    check_inheritance(root, rep)
     check_vocabulary(root, rep)
     check_verifications(root, rep)
     if (root / "raw").is_dir():

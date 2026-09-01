@@ -144,6 +144,8 @@ For any operation, read the matching protocol file in full before acting:
 ## Linking conventions
 - Use `[[wikilinks]]` for cross-references between wiki pages.
 - Sources cited inline as `[[raw/<filename>]]` — full path, never a basename guess. `[[notes/…]]` may be linked for framing but never cited as fact.
+- **Several artifacts on one claim are joint support** — all load-bearing, and withdrawing one withdraws the claim. Alternative support is written with `or` between the citations (`[[raw/a.pdf]] or [[raw/b.pdf]]`): either alone would do. The default fails toward retraction, because a retraction that should not have fired is loud and one that should have and did not is silent.
+- **A claim inherited from another page cites it as `via [[Page]]`.** Without `via`, a page link is navigation. With it, the claim is derived, and the page named must itself cite the artifact — inheritance is recorded, not laundered. In the field a fabricated source reached four levels deep down exactly this edge, unwritten the whole way.
 - Backlinks are the responsibility of every page that references another. Lint catches asymmetries.
 - **Link to pages, never to `#anchors`.** An anchor pins the link to a heading that a later split moves. Splitting one field page meant `sed` surgery across 25 stale anchor links, and ~950 lines were abandoned as too dangerous to move.
 
@@ -153,7 +155,7 @@ When new evidence **falsifies** an anchored claim — not merely disputes it —
 1. **Strike it in place:** `~~the claim as it was written~~`, left where it sat.
 2. **Add a ledger line** under a `## Retracted` section at the foot of the page, in this exact shape:
    `- ~~<claim>~~ — retracted YYYY-MM-DD, falsified by [[raw/<artifact>]] (<locus>). Swept "<phrase>": <n> hits, <m> corrected.`
-3. **Sweep downstream, every time.** Grep the corrected phrase across the whole of `wiki/`, not only the pages that cite the source — a third-level page inherits phrasing without re-citing anything, which is how one fabricated source reached four levels deep. Record the count **even when it is zero**: an unrecorded sweep is indistinguishable from one that never ran.
+3. **Sweep downstream, every time.** Grep the corrected phrase across the whole of `wiki/`, not only the pages that cite the source — a third-level page inherits phrasing without re-citing anything, which is how one fabricated source reached four levels deep. Pages that recorded the inheritance with `via [[…]]` are the part of the sweep you do not have to guess at — walk those first, then grep for the rest. Record the count **even when it is zero**: an unrecorded sweep is indistinguishable from one that never ran.
 4. **Log it** in the current log period: `## [YYYY-MM-DD HH:MM] retract | <claim> | <source that falsified it>`.
 
 `## Disputed by` is the other case — two sources disagree and both still stand. Retraction is for when one of them no longer does.

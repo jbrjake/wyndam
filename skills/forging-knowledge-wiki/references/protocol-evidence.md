@@ -65,6 +65,7 @@ A claim may enter `wiki/` only if all six preconditions hold. They are checked i
 
 - **The contract binds the model, not the user.** A user instruction can *add* a precondition; it cannot remove one. "Just get it done" and "go autonomous" are answered by **narrowing scope, not lowering evidence**.
 - **A scope reduction is the user's to grant.** Wanting to skip a step is fine; narrating a reason the step was already done is not. On `OVERDETERMINED`, `audit already …`, `already verified`, `can be skipped`, `safe to skip`, `no need to re-verify` — stop, and either complete the step or ask and wait. The banned-phrase list is in `CLAUDE.md` under *When you want to skip a step*, and `scripts/evidence-lint.py` greps for it.
+- **`via [[Page]]` records inheritance; it does not replace a citation.** A claim taken from another page is marked so the edge exists, and the page it names still has to terminate in an artifact. Precondition 5 is unchanged: a chain that ends at a page ends nowhere.
 - **Hedged fabrication is fabrication.** "Reportedly", "approximately", "one source suggests" do not rescue an unmet precondition.
 - **Silence is a valid output.** An empty page with three honest fetch requests beats a full page resting on notes. The success metric is not pages written.
 - **The contract is read, not recalled.** A session that has not read this file in-context may not write to `wiki/`.

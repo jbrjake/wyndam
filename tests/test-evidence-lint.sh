@@ -397,6 +397,36 @@ grep -qF -- "full-run" <<<"$out" \
 [[ $code -eq 0 ]] && ok "a gap is a note, not a blocked cohort" \
                   || bad "image-run severity: want exit 0, got $code"
 
+# ------------------------------------------------- inherited claims
+#
+# `via [[Page]]` marks a claim that rests on another page. Unmarked, the edge
+# is indistinguishable from navigation — and it is the edge a fabricated
+# source travelled four levels down in the field. The classification below
+# (navigation heading, artifact on the line, bare list item, otherwise an
+# assertion) is the one measured against that corpus: 677 / 301 / 156 / 36.
+
+VIA="$TMP/via-root"
+mkdir -p "$VIA/wiki" "$VIA/raw"
+printf 'Bytes from outside the model.\n' >"$VIA/raw/x.pdf"
+printf -- '# A\n\nCurtailment rises with penetration, per [[Grid Capacity]].\n' \
+  >"$VIA/wiki/unmarked.md"
+printf -- '# B\n\nCurtailment rises with penetration, via [[Grid Capacity]].\n' \
+  >"$VIA/wiki/marked.md"
+printf -- '# C\n\n## See also\n\n- [[Grid Capacity]]\n' >"$VIA/wiki/nav.md"
+printf -- '# D\n\nCurtailment rises ([[raw/x.pdf]]), see [[Grid Capacity]].\n' \
+  >"$VIA/wiki/cited.md"
+
+out="$(python3 "$LINT" --root "$VIA" 2>&1)"
+expect "unmarked inheritance is counted once" \
+       "1 assertion across 1 page rest on a page link with no artifact"
+expect "it names the page and says what to do" \
+       "wiki/unmarked.md (1)"
+for quiet in wiki/marked.md wiki/nav.md wiki/cited.md; do
+  grep -qF -- "$quiet" <<<"$out" \
+    && bad "$quiet was counted as unmarked inheritance" \
+    || ok "$quiet is not unmarked inheritance"
+done
+
 # -------------------------------------------- the coordination files
 #
 # Every file a protocol writes into exists from bootstrap. `protocols/query.md`

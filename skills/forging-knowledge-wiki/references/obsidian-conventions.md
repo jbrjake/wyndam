@@ -10,9 +10,12 @@ Three forms cover every link the wiki uses.
 - Aliased link, when the surface text differs from the page title — `[[Page Name|alias text]]`. Example: `Most projects rely on [[Lithium-Ion Battery Storage|battery storage]].`
 - Source citation from a wiki page back into an artifact — `[[raw/<filename>]]`, full path including extension. Example: `Capacity factor numbers come from [[raw/2024-iea-renewables-report.pdf]].` A frame from an image run carries its topic directory too: `[[raw/grid-dashboard/03_capacity-panel.png]]`.
 - Reference to model-authored commentary — `[[notes/<filename>]]`. A framing link, never a citation.
+- **Derived support** — a claim this page inherited from another page rather than from an artifact: `via [[Page Name]]`, the word `via` immediately before the link. Example: `Grid curtailment rises with penetration, via [[Grid Capacity]].` A page link without `via` is navigation; a page link with it is support, and the page it names must itself cite the artifact. This is the honest form of what a wiki does anyway — inheriting phrasing from a page it does not re-cite, which is how one fabricated source reached four levels deep before anything noticed.
+
+**Joint support and alternative support.** When one claim cites several artifacts, the default is **joint**: all of them are load-bearing, and withdrawing any one withdraws the claim. Write alternative support with the literal word `or` between the citations — `[[raw/a.pdf]] or [[raw/b.pdf]]` — meaning either alone would do. The default fails toward retraction on purpose: a retraction that should not have fired is loud and recoverable, and a claim that should have retracted and did not is silent.
 
 > [!note]
-> `[[raw/…]]` means **artifact** — bytes obtained from outside the model. `[[notes/…]]` means **commentary** the model wrote. A `notes/` path in `sources:` is a lint Error, and no citation chain may terminate there. Links resolve by full path or fail; a basename guess is not a resolution. Inter-wiki links never carry a folder prefix.
+> `[[raw/…]]` means **artifact** — bytes obtained from outside the model. `[[notes/…]]` means **commentary** the model wrote. A `notes/` path in `sources:` is a lint Error, and no citation chain may terminate there. A bare `[[Page]]` means navigation; `via [[Page]]` means derived support, and the page it names must itself cite the artifact. Links resolve by full path or fail; a basename guess is not a resolution. Inter-wiki links never carry a folder prefix.
 
 ## YAML frontmatter on every wiki page
 
