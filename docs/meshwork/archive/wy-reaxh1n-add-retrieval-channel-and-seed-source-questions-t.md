@@ -1,7 +1,7 @@
 ---
 id: wy-reaxh1n
 title: Add retrieval-channel and seed-source questions to the interview
-status: open
+status: done
 labels: [p1]
 verify: contains skills/forging-knowledge-wiki/references/domain-tuning-interview.md /retrieval channel/
 docs:
@@ -22,3 +22,4 @@ Consider also the supersession question from the What-NOT-to-import section: *"D
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-09-01T19:45Z open→done — verify exit 0 @ be580bd
