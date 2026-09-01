@@ -163,7 +163,7 @@ Record the chosen voice and inject the sample into the generated `CLAUDE.md` as 
 - security: "CVE" — preferred over "vulnerability ID"; "threat model" — distinct from "attack surface"; "RCE" — preferred over "remote code execution" in titles, spelled out on first body use.
 - history: "the Great Migration" — distinguish from "the Migration Period (Europe)"; "Reconstruction" — capitalized when referring to the US 1865-1877 period.
 
-**Capture format.** A markdown table with columns: `term | aliases | one-line definition`. The table flows into the generated `protocols/lint.md` as the canonical-term substitution map.
+**Capture format.** A markdown table with the schema's columns, in the schema's order: `term | definition | preferred-spelling | aliases-to-rewrite`. It lands in the generated `CLAUDE.md` as `{{VOCAB_TABLE}}` and is the baseline `protocols/lint.md` holds pages against. Seed 5–10 rows and stop there: after bootstrap a term earns a row at ≥3 pages, and lint fires a consolidation trigger at 20 rows.
 
 ### Step 10: Growth posture
 

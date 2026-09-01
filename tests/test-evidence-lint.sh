@@ -293,6 +293,81 @@ grep -qF "accreting, not building" <<<"$out" \
   && bad "a freshly bootstrapped wiki was called accreting" \
   || ok "a wiki with no pages yet is not accretion"
 
+# ------------------------------------------------ the vocabulary table
+#
+# The table is lint's terminology baseline, and the field's grew from one term
+# to 48 with nothing watching it. These roots are generated rather than
+# committed, for the reason the size fixtures are: a 40-row table asserting a
+# 40-row ceiling is 40 lines of repo for one integer. Every table below carries
+# exactly one earned row, so the unearned count is predictable from the size.
+
+vocab_root() {  # vocab_root <dir> <rows>
+  local dir="$1" rows="$2" i p
+  mkdir -p "$dir/wiki"
+  {
+    printf '# Fixture Knowledge Wiki\n\n## Canonical vocabulary\n\n'
+    printf '| term | definition | preferred-spelling | aliases-to-rewrite |\n'
+    printf '| --- | --- | --- | --- |\n'
+    printf '| yield | the dissolved share | extraction yield | yield |\n'
+    for ((i = 2; i <= rows; i++)); do
+      printf '| term%d | a row no page earned | term%d | t%d |\n' "$i" "$i" "$i"
+    done
+    printf '\n## Growth posture\n\nbalanced\n'
+  } >"$dir/CLAUDE.md"
+  for p in one two three; do
+    printf -- '---\ntitle: %s\n---\n\n# Page %s\n\nExtraction yield is what this page is about.\n' \
+      "$p" "$p" >"$dir/wiki/$p.md"
+  done
+}
+
+vocab_root "$TMP/vocab-under" 19
+out="$(python3 "$LINT" --root "$TMP/vocab-under" 2>&1)"
+code=$?
+[[ $code -eq 0 ]] && ok "table under the trigger exits 0" \
+                  || bad "table under the trigger exit: want 0, got $code"
+if grep -qF "CLAUDE.md" <<<"$out"; then
+  bad "a 19-row table was flagged:"; grep -F "CLAUDE.md" <<<"$out" >&2
+else
+  ok "a 19-row table is silent — below the trigger the rows cost nothing"
+fi
+
+vocab_root "$TMP/vocab-trigger" 20
+out="$(python3 "$LINT" --root "$TMP/vocab-trigger" 2>&1)"
+code=$?
+expect "consolidation trigger warns" \
+       "vocabulary table has 20 rows — the consolidation trigger"
+expect "the trigger hands over the consolidation list" \
+       "19 of 20 rows name a term appearing on fewer than 3 pages"
+grep -qF "extraction yield" <<<"$out" \
+  && bad "a term on three pages was listed as unearned" \
+  || ok "a term on three pages has earned its row"
+[[ $code -eq 0 ]] && ok "the trigger is a warning, not a blocked cohort" \
+                  || bad "trigger exit: want 0, got $code"
+
+vocab_root "$TMP/vocab-over" 40
+out="$(python3 "$LINT" --root "$TMP/vocab-over" 2>&1)"
+code=$?
+expect "table over the ceiling errors" \
+       "vocabulary table has 40 rows, over the 40 ceiling"
+[[ $code -eq 1 ]] && ok "a table over the ceiling blocks the next cohort" \
+                  || bad "over-ceiling exit: want 1, got $code"
+
+# A section with no table at all, and a CLAUDE.md with no such section. The
+# first is a wiki that has disabled the drift check without saying so; the
+# second is a file this script does not recognize, which is not its business.
+mkdir -p "$TMP/vocab-empty" "$TMP/vocab-foreign"
+printf '# Fixture\n\n## Canonical vocabulary\n\nNone recorded.\n\n## Voice\n\nTerse.\n' \
+  >"$TMP/vocab-empty/CLAUDE.md"
+out="$(python3 "$LINT" --root "$TMP/vocab-empty" 2>&1)"
+expect "an empty table warns" "vocabulary table has no rows"
+
+printf '# Some other project\n\nNot a wiki this script generated.\n' \
+  >"$TMP/vocab-foreign/CLAUDE.md"
+out="$(python3 "$LINT" --root "$TMP/vocab-foreign" 2>&1)"
+grep -qF "CLAUDE.md" <<<"$out" \
+  && bad "a CLAUDE.md with no vocabulary section was flagged" \
+  || ok "a CLAUDE.md with no vocabulary section is not this check's business"
+
 # ---------------------------------------------------------------- the gate
 
 # The gate is what protects a wiki in practice: lint after the fact tells you a

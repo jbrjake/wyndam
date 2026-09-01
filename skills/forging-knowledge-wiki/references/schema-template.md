@@ -29,7 +29,7 @@ Every marker below appears in the template inside `## TEMPLATE START`. The skill
 | `{{SCOPE_IN}}` | Scope IN: the topics, sub-areas, and questions the wiki commits to covering. Bulleted prose acceptable. | 7 |
 | `{{SCOPE_OUT}}` | Scope OUT: adjacent topics the wiki explicitly refuses to cover, plus the rationale for refusal. | 7 |
 | `{{VOICE_PARAGRAPH}}` | Voice paragraph: tone, density, formality, person, and any voice idiosyncrasies (e.g. "second person, blunt, no hedging"). | 8 |
-| `{{VOCAB_TABLE}}` | Canonical vocabulary table: columns are `term | definition | preferred-spelling | aliases-to-rewrite`. Becomes the lint baseline for terminology drift. | 9 |
+| `{{VOCAB_TABLE}}` | Canonical vocabulary table: columns are `term | definition | preferred-spelling | aliases-to-rewrite`, in that order — lint reads the third column. Becomes the lint baseline for terminology drift; 5–10 seed rows, and every row added after bootstrap earns its place at ≥3 pages. | 9 |
 | `{{SOURCE_POLICY_ANSWERS}}` | Summarized source policy: what counts as authoritative, what is borderline, what is rejected outright. The full taxonomy lives in `protocols/source-quality.md`; this is the domain-tuned summary. | 5 |
 | `{{PAGE_TYPE_TABLE}}` | Page-type taxonomy table chosen for this domain (lifted from `page-type-packs.md` or hand-rolled). Columns are `type | purpose | required frontmatter | linking conventions`. | 4 |
 | `{{GROWTH_POSTURE}}` | Growth posture: how aggressively the wiki should grow when asked, the gap-filling cadence, and the stop conditions ("don't speculate past evidence", "stop at N pages per session", etc.). | 10 |
@@ -54,7 +54,7 @@ Tabular markers (`{{VOCAB_TABLE}}`, `{{PAGE_TYPE_TABLE}}`) replace the marker wi
 ### Edge cases
 
 - **Empty Out scope.** If the user truly has no out-of-scope topics, write `(none — this wiki is open-ended)` rather than leaving the marker blank. An empty Scope-Out invites scope creep later.
-- **Single-row vocabulary.** A wiki may launch with one canonical term. That is fine; render the table with one body row. Lint will flag a vocabulary table with zero rows.
+- **Single-row vocabulary.** A wiki may launch with one canonical term. That is fine; render the table with one body row. Lint flags a vocabulary table with zero rows, and everything after the seed rows is governed by the ≥3-pages threshold above — a small table is the healthy end state, not a gap to fill.
 - **Domain name with punctuation.** Apostrophes and parentheses are fine. Avoid markdown-active characters (`*`, `_`, `` ` ``) in `{{DOMAIN_NAME}}` because it appears in an H1 and as the wiki's canonical title.
 
 ## TEMPLATE START
@@ -75,6 +75,8 @@ Tabular markers (`{{VOCAB_TABLE}}`, `{{PAGE_TYPE_TABLE}}`) replace the marker wi
 
 ## Canonical vocabulary
 {{VOCAB_TABLE}}
+
+This table is the baseline lint holds pages against, not a glossary of the domain. **A term earns a row once it appears on ≥3 pages** — below that it is a word this wiki has used, not vocabulary it has settled on. **Twenty rows is the consolidation trigger**: fold aliases into their anchors before adding the twenty-first, and `scripts/evidence-lint.py` treats a table of 40 rows as an Error. Measured in the field, a table that launched with one term reached 48, at which size no row in it is load-bearing.
 
 ## Source policy
 {{SOURCE_POLICY_ANSWERS}}

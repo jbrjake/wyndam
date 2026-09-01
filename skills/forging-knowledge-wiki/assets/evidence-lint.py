@@ -26,6 +26,8 @@ Checks, by the precondition each one enforces:
   --  a struck claim carries a `## Retracted` entry naming the artifact that
       falsified it and the downstream sweep it triggered
   --  raw/ has not gained artifacts since wiki/ last gained a page (accretion)
+  --  the CLAUDE.md vocabulary table is still a lint baseline: 20 rows fires
+      the consolidation trigger, and a row is earned at 3 pages
   --  every notes/verify/*.verify.md names a real page and the commit it read
       it at; a page that moved since is a STALE-VERIFICATION  (truth-audit.md)
 """
@@ -42,6 +44,10 @@ ROOT_WARN_BYTES, ROOT_ERROR_BYTES = 50_000, 100_000
 # STATE.md's spec is "at most 150 lines", so 151 is the first failure — hence
 # the strict comparison, unlike the page ceilings which are stated as "Error at".
 STATE_ERROR_LINES = 150
+# The vocabulary table launched at one term in the field and reached 48. The
+# trigger is where consolidation is due; the ceiling is where the table has
+# stopped being a baseline lint can hold pages against.
+VOCAB_TRIGGER_ROWS, VOCAB_ERROR_ROWS, VOCAB_MIN_PAGES = 20, 40, 3
 ROOT_FILES = ("index.md", "log.md", "frontiers.md", "CLAUDE.md", "STATE.md")
 TEXT_SUFFIXES = {".txt", ".md", ".html", ".htm", ".csv", ".json", ".xml"}
 MIN_QUOTE_LEN = 25
@@ -77,6 +83,9 @@ SHORT_HASH = 7
 LOG_ENTRY_RE = re.compile(r"^##\s*\[\d{4}-\d{2}-\d{2}")
 # A retraction strikes the claim in place and files a ledger line under
 # `## Retracted`. `~~~~` is a fence, not a strike, hence the negative lookahead.
+VOCAB_SECTION_RE = re.compile(
+    r"^##\s+Canonical vocabulary\s*$(.*?)(?=^##\s|\Z)", re.M | re.S)
+TABLE_RULE_RE = re.compile(r"^:?-{2,}:?$")
 STRIKE_RE = re.compile(r"~~(?!~)[^~\n]+~~")
 RETRACTED_HEAD_RE = re.compile(r"^##\s+Retracted\s*$", re.M)
 SWEEP_RE = re.compile(r"\bswept\b", re.I)
@@ -328,6 +337,86 @@ def check_growth_ratio(root, rep):
                            "actual work is probably a split")
 
 
+def vocab_rows(text):
+    """Body rows of the table under `## Canonical vocabulary` in CLAUDE.md.
+
+    None when that section is absent: a CLAUDE.md this script does not
+    recognize is not this check's business. `[]` when the section is there and
+    holds no table rows, which is a finding.
+    """
+    m = VOCAB_SECTION_RE.search(text)
+    if m is None:
+        return None
+    rows, ruled = [], False
+    for line in m.group(1).splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if cells and all(TABLE_RULE_RE.match(c) for c in cells):
+            rows, ruled = [], True  # everything above the rule was the header
+            continue
+        rows.append(cells)
+    return rows if ruled else []
+
+
+def vocab_term(row):
+    """What a page would be held against: the preferred spelling if the row
+    names one (column 3 per the schema), else the term itself."""
+    cells = [re.sub(r"[`*_]", "", c).strip() for c in row]
+    preferred = cells[2] if len(cells) > 2 else ""
+    return preferred if preferred not in ("", "-", "—") else cells[0]
+
+
+def check_vocabulary(root, rep):
+    """The vocabulary table is lint's terminology baseline, not a glossary.
+
+    In the field it launched at one term and reached 48, and at that size
+    nothing in it is load-bearing — the drift check it feeds becomes noise and
+    the table becomes a place terms go to be collected. Two numbers hold it
+    down: a row is earned at three pages, and twenty rows is the consolidation
+    trigger.
+
+    The earned-row half is computed only once the trigger has fired. Below it
+    the rows cost nothing, and a young wiki whose every seeded term is still
+    under three pages would get a wall of warnings for having just started. At
+    the trigger the unearned rows are exactly the list consolidation needs.
+    """
+    claude = root / "CLAUDE.md"
+    if not claude.is_file():
+        return
+    rows = vocab_rows(read(claude))
+    if rows is None:
+        return
+    if not rows:
+        rep.warn("CLAUDE.md", "vocabulary table has no rows — lint has no "
+                              "terminology baseline to hold pages against")
+        return
+    if len(rows) >= VOCAB_ERROR_ROWS:
+        rep.error("CLAUDE.md", "vocabulary table has %d rows, over the %d "
+                               "ceiling — a table this long is a glossary, not "
+                               "a lint baseline; consolidate below %d"
+                  % (len(rows), VOCAB_ERROR_ROWS, VOCAB_TRIGGER_ROWS))
+    elif len(rows) >= VOCAB_TRIGGER_ROWS:
+        rep.warn("CLAUDE.md", "vocabulary table has %d rows — the "
+                              "consolidation trigger; fold aliases into their "
+                              "anchors before adding a row" % len(rows))
+    else:
+        return
+    texts = [read(p) for p in sorted((root / "wiki").rglob("*.md"))]
+    if not texts:
+        return
+    unearned = [t for t in (vocab_term(r) for r in rows) if t and sum(
+        bool(re.search(r"(?<!\w)%s(?!\w)" % re.escape(t), x, re.I))
+        for x in texts) < VOCAB_MIN_PAGES]
+    if unearned:
+        rep.warn("CLAUDE.md", "%d of %d rows name a term appearing on fewer "
+                              "than %d pages — earn or drop them first: %s"
+                 % (len(unearned), len(rows), VOCAB_MIN_PAGES,
+                    ", ".join(unearned[:8]) + (" …" if len(unearned) > 8
+                                               else "")))
+
+
 def check_verifications(root, rep):
     """The audit records written by protocols/truth-audit.md.
 
@@ -536,6 +625,7 @@ def main():
     check_rationalization(root, rep)
     check_log_rotation(root, rep)
     check_growth_ratio(root, rep)
+    check_vocabulary(root, rep)
     check_verifications(root, rep)
     if (root / "raw").is_dir():
         check_ungrounded_raw(root, rep)

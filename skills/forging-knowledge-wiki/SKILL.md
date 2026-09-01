@@ -137,7 +137,7 @@ Both the schema and `protocol-page-types.md` reference this key when generating 
 
 **Goal:** capture the canonical terms the wiki should always use, and the synonyms it should normalize against them.
 
-Open prompt per interview file Step 9. Aim for 5–10 anchor terms; if the user offers fewer, accept it (do not pad). For each anchor, ask whether there are competing synonyms in the field — store both. The result is a small mapping like `{anchor: [synonym1, synonym2]}` that the ingest and lint protocols use to normalize incoming material.
+Open prompt per interview file Step 9. Aim for 5–10 anchor terms; if the user offers fewer, accept it (do not pad) — the table is seed vocabulary, and after bootstrap a term earns its row at ≥3 pages, with a consolidation trigger at 20 rows. For each anchor, ask whether there are competing synonyms in the field — store both. The result is a small mapping like `{anchor: [synonym1, synonym2]}` that the ingest and lint protocols use to normalize incoming material.
 
 Never invent canonical vocabulary the user did not approve, even if a synonym seems "obviously" wrong. The user owns the wiki's language.
 
