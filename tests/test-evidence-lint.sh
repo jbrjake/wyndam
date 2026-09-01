@@ -57,7 +57,10 @@ rm -f "$CLEAN/wiki/dirty.md" "$CLEAN/wiki/oversize.md" "$CLEAN/wiki/warnsize.md"
       "$CLEAN/raw/ungrounded.md" "$CLEAN/raw/prose-beside.md" \
       "$CLEAN/raw/no-sidecar.txt" "$CLEAN/raw/empty.txt" \
       "$CLEAN/raw/bytes-mismatch.txt" "$CLEAN/raw/bytes-mismatch.txt.prov.yml" \
-      "$CLEAN/raw/hash-mismatch.txt" "$CLEAN/raw/hash-mismatch.txt.prov.yml"
+      "$CLEAN/raw/hash-mismatch.txt" "$CLEAN/raw/hash-mismatch.txt.prov.yml" \
+      "$CLEAN/notes/verify/no-target.verify.md" \
+      "$CLEAN/notes/verify/absent-page.verify.md" \
+      "$CLEAN/notes/verify/no-commit.verify.md"
 
 # ---------------------------------------------------------------- dirty root
 
@@ -106,6 +109,9 @@ expect "tripwire names both exits"  "ask the user for the reduction and wait"
 # so a tripwire a newline walks through is not a tripwire — this asserts the
 # match runs on whitespace-normalized text and not on raw lines.
 expect "tripwire crosses a wrap"    "\`wiki/dirty.md\` — \"can be skipped\""
+expect "verify record has no target" "no \`verifies:\` — an audit record that does not name"
+expect "verify record page absent"  "\`verifies: wiki/never-written.md\` is not on disk"
+expect "verify record has no hash"  "no \`verified-commit:\` — a record with no hash cannot"
 expect "prose-in-raw warning"       "prose in raw/ — belongs in notes/"
 expect "page line ceiling error"    "601 lines, over the 600 ceiling"
 expect "page line ceiling warning"  "401 lines, approaching the 600 ceiling"
@@ -129,7 +135,7 @@ done
 # Exact counts. These are a golden number over a fixture this repo controls, so
 # a drift is a real signal: either a check changed, or the fixture grew and the
 # expected set was not updated with it. Update the numbers deliberately.
-want_errors=22
+want_errors=25
 want_warnings=3
 summary="$(tail -n 1 <<<"$out")"
 if [[ "$summary" == "$want_errors error(s), $want_warnings warning(s), 0 note(s)" ]]; then
@@ -155,6 +161,72 @@ else
   bad "clean fixture is not silent:"
   echo "$out" >&2
 fi
+
+# ------------------------------------------------- audit records, under git
+#
+# STALE-VERIFICATION compares a recorded hash against `git log -1` for the
+# page, so it needs a real repository — the sealed fixtures above are plain
+# directories, which is also what proves the check stays silent instead of
+# erroring when git cannot answer.
+
+GITROOT="$TMP/git-root"
+mkdir -p "$GITROOT/wiki" "$GITROOT/notes/verify"
+git -C "$GITROOT" init -q -b main
+git -C "$GITROOT" config user.email "fixture@example.invalid"
+git -C "$GITROOT" config user.name "fixture"
+
+printf '# Page\n\nThe state that was audited.\n' >"$GITROOT/wiki/page.md"
+git -C "$GITROOT" add -A >/dev/null && git -C "$GITROOT" commit -qm "page"
+audited_at="$(git -C "$GITROOT" log -1 --format=%H)"
+
+# The honest flow: read the committed page, stamp the hash it was read at,
+# commit the record in its own commit. Nothing can stamp the hash of the commit
+# it is part of, so a record written in the same turn as its page cannot
+# reach this state — which is the floor the check puts under independence.
+cat >"$GITROOT/notes/verify/page.verify.md" <<VERIFY
+---
+verifies: wiki/page.md
+verified-commit: $audited_at
+---
+VERIFY
+git -C "$GITROOT" add -A >/dev/null && git -C "$GITROOT" commit -qm "audit record"
+
+out="$(python3 "$LINT" --root "$GITROOT" 2>&1)"
+code=$?
+[[ $code -eq 0 ]] && ok "current audit record: exits 0" \
+                  || bad "current audit record: want exit 0, got $code"
+grep -qF "STALE-VERIFICATION" <<<"$out" \
+  && bad "current audit record was called stale" \
+  || ok "current audit record is not called stale"
+
+# Now move the page. The record still names the commit it read, which is no
+# longer the page's latest.
+printf '# Page\n\nA claim nobody has audited.\n' >>"$GITROOT/wiki/page.md"
+git -C "$GITROOT" add -A >/dev/null && git -C "$GITROOT" commit -qm "page moves"
+moved_to="$(git -C "$GITROOT" log -1 --format=%H)"
+
+out="$(python3 "$LINT" --root "$GITROOT" 2>&1)"
+expect "stale record warns"  "STALE-VERIFICATION: verified \`wiki/page.md\` at \`${audited_at:0:7}\`"
+expect "stale record names the new commit" "is now at \`${moved_to:0:7}\`"
+expect "stale record is not this session's" "not in the session that moved it"
+
+# A warning, not an Error: the page is not wrong, it is unaudited. Blocking the
+# cohort on it would make every edit to an audited page a hard stop.
+[[ "$(tail -n 1 <<<"$out")" == "0 error(s), 1 warning(s), 0 note(s)" ]] \
+  && ok "stale record is a warning, not an error" \
+  || bad "stale record severity: got $(tail -n 1 <<<"$out")"
+
+# Abbreviated hashes are legal in the record; 7 characters is the floor.
+cat >"$GITROOT/notes/verify/page.verify.md" <<VERIFY
+---
+verifies: wiki/page.md
+verified-commit: ${moved_to:0:7}
+---
+VERIFY
+out="$(python3 "$LINT" --root "$GITROOT" 2>&1)"
+grep -qF "STALE-VERIFICATION" <<<"$out" \
+  && bad "an abbreviated but current hash was called stale" \
+  || ok "abbreviated hash compares on the shorter prefix"
 
 # ---------------------------------------------------------------- the gate
 

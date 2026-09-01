@@ -84,7 +84,7 @@ The selected mode is recorded in `log.md` at step 1 so the audit trail shows whi
    - Cross-add backlinks: every page linked-to gets a reciprocal `[[<new-page>]]` in its see-also section.
    - Update `index.md` with the new entry and one-line summary.
    - Append to `log.md`: `## [YYYY-MM-DD HH:MM] grow | <title> | <one-line summary>`.
-6. **Lint after each cohort.** Default cohort size is {{COHORT_SIZE}} pages. Once the cohort is written, invoke `protocols/lint.md`. Fix orphans, contradictions, and vocabulary drift before starting the next cohort. Lint failures block the next cohort from starting.
+6. **Lint after each cohort.** Default cohort size is {{COHORT_SIZE}} pages. Once the cohort is written, invoke `protocols/lint.md`. Fix orphans, contradictions, and vocabulary drift before starting the next cohort. Lint failures block the next cohort from starting. **Never invoke `protocols/truth-audit.md` from here** — an audit run by the context that wrote the pages is not an audit. Carry its `STALE-VERIFICATION` warnings into `STATE.md` for a later session instead.
 7. **Stop conditions.** Halt when ANY of the following hits:
    - Cohort plan exhausted (every page in the plan has been written and linted).
    - User halts (explicit "stop" or comparable).

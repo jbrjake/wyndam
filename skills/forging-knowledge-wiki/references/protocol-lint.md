@@ -9,7 +9,7 @@
 
 ## When to load this file
 
-Load this file at SKILL.md interview step 11 alongside the other protocol templates. The instantiated output lands at `<wiki>/protocols/lint.md` and becomes the periodic health check the wiki runs to catch contradictions, orphans, vocabulary drift, and epistemic-hygiene issues. Lint is invoked from `protocols/grow.md` after every cohort and from `protocols/ingest.md` after partial-recovery cleanup; it can also be invoked on demand. The master schema for the host wiki lives in [`references/schema-template.md`](schema-template.md); this file slots underneath it as one of the operational protocols referenced by the Operating protocols table in `<wiki>/CLAUDE.md`.
+Load this file at SKILL.md interview step 11 alongside the other protocol templates. The instantiated output lands at `<wiki>/protocols/lint.md` and becomes the cheap, mechanical health check the wiki runs to catch size violations, contradictions, orphans, and vocabulary drift. The judgment half — the seven epistemic checks — lives in [`protocol-truth-audit.md`](protocol-truth-audit.md), which runs on a fresh context outside the writing loop. Lint is invoked from `protocols/grow.md` after every cohort and from `protocols/ingest.md` after partial-recovery cleanup; it can also be invoked on demand. The master schema for the host wiki lives in [`references/schema-template.md`](schema-template.md); this file slots underneath it as one of the operational protocols referenced by the Operating protocols table in `<wiki>/CLAUDE.md`.
 
 ## Substitution markers
 
@@ -31,7 +31,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 - [Run the script first](#run-the-script-first)
 - [Check 1 — size ceilings](#check-1--size-ceilings)
 - [What lint finds](#what-lint-finds)
-- [Epistemic-hygiene pass](#epistemic-hygiene-pass)
+- [What lint does not check](#what-lint-does-not-check)
 - [Output format](#output-format)
 - [Auto-fix vs flag-for-human](#auto-fix-vs-flag-for-human)
 - [Worked example: a cohort lint run](#worked-example-a-cohort-lint-run)
@@ -52,7 +52,7 @@ Every lint run begins with:
 python3 scripts/evidence-lint.py
 ```
 
-It enforces the evidence contract mechanically: quote-grep against the cited artifact, ungrounded-raw detection, `sources:` resolution, sidecar `bytes`/`sha256` integrity, full-path link resolution, locus bounds, surviving `NEEDS-FETCH` markers, the `## Search declared` requirement on negative claims, the banned-phrase tripwire on unilateral scope reductions (in `wiki/` pages, `log.md`, `frontiers.md`, and `STATE.md`), and the size ceilings below. A non-zero exit means Errors, and Errors block the next cohort.
+It enforces the evidence contract mechanically: quote-grep against the cited artifact, ungrounded-raw detection, `sources:` resolution, sidecar `bytes`/`sha256` integrity, full-path link resolution, locus bounds, surviving `NEEDS-FETCH` markers, the `## Search declared` requirement on negative claims, the banned-phrase tripwire on unilateral scope reductions (in `wiki/` pages, `log.md`, `frontiers.md`, and `STATE.md`), the audit records under `notes/verify/` (they must name a real page and the commit they read it at; a page that has moved since is a `STALE-VERIFICATION`), and the size ceilings below. A non-zero exit means Errors, and Errors block the next cohort.
 
 Paste its output into the lint report verbatim. **Do not restate its checks in prose, and never record a check as passed that the script did not run** — a check that produces no evidence of having run is indistinguishable from a check that never ran. `scripts/evidence-gate.py` runs the same checks as a `PreToolUse` hook, so a page that fails them is refused at write time rather than discovered afterward.
 
@@ -86,38 +86,36 @@ The standard structural checks. Run these against every page in `wiki/` plus `in
 - **Backlink asymmetries.** Page A links to B but B's see-also doesn't include A. The ingest and grow protocols require reciprocal backlinks; this check catches the cases where the writer skipped the second half. Auto-fixable.
 - **Vocabulary drift away from canonical terms.** Page uses an alias when the `CLAUDE.md` vocabulary table specifies a preferred-spelling. Detect by scanning each page for any alias from the table and confirming the preferred-spelling is what's written. Auto-fixable when the alias is unambiguous.
 
-## Epistemic-hygiene pass
+## What lint does not check
 
-Domain-agnostic but critical. These seven checks separate a knowledge wiki from a content cache. Run them after the standard structural checks.
+Whether the wiki is **right**. Every check above is mechanical or near-mechanical: a script, a grep, a frontmatter comparison. Whether a source actually supports the claim attached to it is a full read, and it belongs to `protocols/truth-audit.md`, which holds the seven epistemic checks and may only be run by a context that did not author the material.
 
-- **Load-bearing claims on single tier-3 sources.** A claim that other pages depend on, sourced only from a use-with-attribution tier source, with no corroborating tier ≤2 source. Find via: page frontmatter `source-tier ≥ 3` AND `single-source: true` AND another wiki page links to this page's claim. Flag for human; the fix is usually to acquire a corroborating source rather than to delete the claim.
-- **Pages with no primary sources at all.** Page's `sources` frontmatter contains only secondary or tertiary refs. The wiki may be summarizing summaries — a known reliability failure mode. Flag for human.
-- **Mis-classified `source-tier` frontmatter.** A page declares `source-tier: 1` but its `sources` list contains a Daily Mail article, blog post, or press release. Cross-check the declared tier against the actual sources by re-running the `protocols/source-quality.md` two-pass acceptance gate against each cited source. Flag for human; auto-fixing the tier silently would erase the signal that the page was previously misjudged.
-- **Source-laundering chain detection.** Page X cites source Y; Y cites Z; original Z is tier-4 or rejected. The wiki page may be transitively repeating discredited content. Detect by walking the citation chain in `raw/` for two hops and checking whether the deepest source would survive the acceptance gate. Flag for human.
-- **Vocabulary drift toward known propaganda framings.** If the domain involves contested topics (politics, history, contested science), flag euphemisms or loaded terms creeping into the wiki's voice. Examples: "alleged" vs "found guilty" when a court ruling exists; passive voice for harmful actions ("mistakes were made") where the active voice would name an actor; "enhanced interrogation" where "torture" is the legally established term. Flag for human; this is judgment-dependent and never auto-fixable.
-- **Indie-source rejection re-evaluation.** Pages that cite a tier-1 generalist source for a narrow technical claim where a tier-2 indie source is better. Re-evaluate the source choice using `protocols/source-quality.md` Part 6 rules. Flag for human; the fix is a source swap, not a content edit.
-- **Tier-1-out-of-competence detection.** A peer-reviewed paper or an NEJM editorial cited for a claim outside its discipline — for example, a medical-journal editorial cited for a software engineering practice claim. Downgrade the source's effective tier and seek a domain-appropriate source. Flag for human.
+Do not run those checks here, and do not report them as run. Lint fires every cohort from inside the writing loop, which is exactly the context that cannot audit its own output — measured over 25 sessions, the six form checks ran constantly and the seven truth checks ran zero times while sharing this file with them.
+
+Lint's one job at that boundary is to keep the queue visible: `STALE-VERIFICATION` warnings are reported at every run and cleared by a *later* session, never by the one that made the page stale.
 
 ## Output format
 
-A lint report is a single markdown file. Sections by severity, in this order:
+A lint report is a **file** — `notes/lint/<YYYY-MM-DD-HHMM>.md` — carrying all three severity headers below **even when every one of them is empty**. Write it every run, including the clean runs. "Lint clean" said in a sentence and filed nowhere is the failure mode this requirement exists to stop: across 25 field sessions exactly one lint entry took this shape, and no lint ever reported a blocking Error.
+
+Sections by severity, in this order:
 
 ### Errors (must-fix)
 
-Pages over the 600-line ceiling, root files over 100 KB, contradictions, mis-classified `source-tier` frontmatter, source-laundering chains. The next cohort cannot proceed until these resolve.
+Pages over the 600-line ceiling, root files over 100 KB, contradictions, audit records naming a page that does not exist or carrying no `verified-commit`. The next cohort cannot proceed until these resolve.
 
 ```
 - `wiki/concepts/pre-infusion.md:## Effects` — contradicts `wiki/concepts/channeling.md:## Causes` on whether pre-infusion reduces channeling. Suggested fix: add a `## Disputed by` section on the loser or split into two pages.
-- `wiki/people/jane-doe.md` — declares `source-tier: 1` but cites a press release. Suggested fix: re-run source-quality acceptance gate; correct the tier; flag the affected claims.
+- `notes/verify/jane-doe.verify.md` — no `verified-commit:`. A record with no hash cannot go stale, so it never expires. Suggested fix: re-audit the page and stamp the hash it was read at.
 ```
 
 ### Warnings (should-fix)
 
-Orphan pages, missing concept pages (concepts mentioned ≥3 times without a dedicated page), indie-source re-evaluations needed, load-bearing tier-3 claims, pages with no primary sources, out-of-competence citations.
+Orphan pages, missing concept pages (concepts mentioned ≥3 times without a dedicated page), `STALE-VERIFICATION` records.
 
 ```
 - `wiki/techniques/bloom-phase.md` — orphan; no inbound links. Suggested fix: link from `wiki/concepts/pre-infusion.md` or absorb the content there.
-- "extraction yield" mentioned 7 times across wiki without a dedicated page. Suggested fix: promote to `wiki/concepts/extraction-yield.md`.
+- `notes/verify/pre-infusion.verify.md` — STALE-VERIFICATION: verified at `3f9a1c2`, page is now at `b71e04d`. Suggested fix: queue the page for the next truth-audit batch. Not for this session if this session moved it.
 ```
 
 ### Notes (consider)
@@ -129,7 +127,7 @@ Vocabulary drift toward canonical terms (the simple kind, not propaganda framing
 - `wiki/concepts/channeling.md` — cites a 2020 paper; raw/ has no newer source yet, but the field has moved. No action needed; revisit at next ingest.
 ```
 
-Each finding cites: `file:section`, what's wrong, suggested fix when not obvious. The report is appended to `log.md` with a `## [YYYY-MM-DD HH:MM] lint | <summary>` header.
+Each finding cites: `file:section`, what's wrong, suggested fix when not obvious. Paste `scripts/evidence-lint.py`'s own output into the file verbatim; it already emits these three headers, empty ones included. Then append one line to `log.md`: `## [YYYY-MM-DD HH:MM] lint | <n> errors, <w> warnings | notes/lint/<file>`. The log line points at the report; it does not replace it.
 
 ## Auto-fix vs flag-for-human
 
@@ -143,15 +141,10 @@ Two explicit lists govern what lint may rewrite versus what it must surface for 
 **Flag-only — never auto-fix:**
 
 - Contradictions between pages.
-- Vocabulary drift toward propaganda framings.
-- Source mis-classification.
-- Source-laundering chains.
-- Indie-source re-evaluations.
-- Out-of-competence citations.
-- Load-bearing claims on single tier-3 sources.
-- Pages with no primary sources at all.
+- Stale claims superseded by newer sources.
+- Everything in `protocols/truth-audit.md`, which lint does not run at all.
 
-The asymmetry is deliberate: structural cleanup (backlinks, canonical spelling) has a clear correct answer; epistemic and editorial choices do not. Auto-fixing the latter would erase the human's chance to notice that the wiki had drifted.
+The asymmetry is deliberate: structural cleanup (backlinks, canonical spelling) has a clear correct answer; epistemic and editorial choices do not. Auto-fixing the latter would erase the human's chance to notice that the wiki had drifted. Clearing a `STALE-VERIFICATION` warning is the same mistake in the same shape — the warning is cleared by a fresh audit, never by editing the record.
 
 ## Worked example: a cohort lint run
 
@@ -159,19 +152,23 @@ A grow run has just written a cohort of {{COHORT_SIZE}} pages. Lint fires.
 
 Standard structural checks find: one orphan (`wiki/techniques/bloom-phase.md` has no inbound links), one backlink asymmetry (`pre-infusion.md` links to `channeling.md` but not vice versa), one vocabulary drift (a page uses `conical` where the canonical spelling is `conical-burr`).
 
-Epistemic-hygiene pass finds: one mis-classified tier (`wiki/people/jane-doe.md` declares `source-tier: 1` but cites a press release), one load-bearing tier-3 claim (a popular-press summary used as the sole source for a claim three other pages depend on).
+The script also reports one `STALE-VERIFICATION`: this cohort edited `wiki/concepts/pre-infusion.md`, whose audit record was stamped at the previous commit.
 
-The lint report is structured as:
+The report is written to `notes/lint/2026-09-01-1420.md` as:
 
-- Errors: the mis-classified tier (the next cohort cannot proceed until the tier is reconciled).
-- Warnings: the orphan, the load-bearing tier-3 claim.
+- Errors: none — the header is written anyway, with `- none` under it.
+- Warnings: the orphan, the stale verification.
 - Notes: the backlink asymmetry (auto-fixed, logged for the audit trail), the vocabulary drift (auto-fixed).
 
-The grow protocol pauses at its post-cohort lint check, surfaces the Errors and Warnings to the user, and waits for direction before starting the next cohort. The two Notes-severity auto-fixes have already landed on disk by the time the user sees the report.
+The grow protocol pauses at its post-cohort lint check, surfaces the Warnings, and waits for direction before starting the next cohort. The two Notes-severity auto-fixes have already landed on disk by the time the user sees the report.
+
+The stale verification is **not** this session's to clear. This session wrote the page that made it stale; re-auditing its own work is what `protocols/truth-audit.md` exists to prevent. It goes into `STATE.md` under Next action, and a fresh session picks it up.
 ~~~~
 
 ## TEMPLATE END
 
 ## Notes for future maintainers
 
-The seven epistemic-hygiene checks are what make wyndam wikis distinctive — most wiki tools catch orphans and broken links but not source laundering, propaganda framings, or out-of-competence citations. Removing checks from this list weakens the protocol's main contribution. Adding new checks is fine as long as each new check declares whether it is auto-fixable or flag-only and slots into the appropriate severity bucket in the output format. The auto-fix list should grow only when a check has an unambiguous correct answer; everything judgment-dependent stays flag-only.
+The seven epistemic-hygiene checks that used to live here now live in [`protocol-truth-audit.md`](protocol-truth-audit.md). They were not cut for being unimportant — they are what make a wyndam wiki more than a content cache. They were cut because sharing a file with the cheap checks is what kept them from ever running: over 25 field sessions the six form checks ran constantly and the seven truth checks ran zero times. Do not move them back, and do not add a "quick" epistemic check here because it seems mechanical enough. The test is whether a script can decide it; if a full read is needed, it belongs in the other file.
+
+New checks here declare whether they are auto-fixable or flag-only and slot into a severity bucket. The auto-fix list grows only when a check has an unambiguous correct answer; everything judgment-dependent stays flag-only.

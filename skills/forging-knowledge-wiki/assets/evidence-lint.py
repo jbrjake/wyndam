@@ -22,11 +22,14 @@ Checks, by the precondition each one enforces:
   --  no NEEDS-FETCH / NEEDS-ARTIFACT marker survives in a shipped page
   --  no unilateral scope reduction, in a page or in log.md  (tripwire)
   --  size ceilings, blocking, in every posture — including STATE.md's 150 lines
+  --  every notes/verify/*.verify.md names a real page and the commit it read
+      it at; a page that moved since is a STALE-VERIFICATION  (truth-audit.md)
 """
 
 import argparse
 import hashlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -64,6 +67,7 @@ RATIONALIZATION_RE = re.compile(
 # "When you want to skip a step" — adding it here makes the rule flag its own
 # statement of the rule on every run.
 RATIONALIZATION_FILES = ("log.md", "frontiers.md", "STATE.md")
+SHORT_HASH = 7
 
 
 class Report:
@@ -231,6 +235,72 @@ def check_rationalization(root, rep):
                 rep.error("%s:%d" % (name, line_no), rationalization_msg(phrase))
 
 
+def same_commit(a, b):
+    """Recorded hashes may be abbreviated. Compare on the shorter prefix, never
+    on fewer than 7 characters — below that a match means nothing."""
+    n = min(len(a), len(b))
+    return n >= SHORT_HASH and a[:n].lower() == b[:n].lower()
+
+
+def git_last_commit(root, rel):
+    """Hash of the last commit touching `rel`. Empty when git cannot answer:
+    no git on PATH, not a repository, or the path was never committed."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "log", "-1", "--format=%H",
+                            "--", str(rel)],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def check_verifications(root, rep):
+    """The audit records written by protocols/truth-audit.md.
+
+    Exactly three things here are mechanical: the record names a page that
+    exists, it carries the hash of the page state it read, and that hash is
+    still the page's latest. The third is what makes the record expire.
+
+    It also puts a floor under the independence rule. A record can only be
+    current if it was committed *after* the commit it names — nothing can stamp
+    the hash of a commit it is itself part of. So a verification written in the
+    same turn as its page is stale from birth, which is what the field wiki's
+    208 same-turn verification files would have been.
+
+    The floor is not the rule. Whether the auditing context authored the page is
+    `[norm — not enforced]`; two commits from one session look the same as two
+    commits from two.
+    """
+    vdir = root / "notes" / "verify"
+    if not vdir.is_dir():
+        return
+    # One probe, so a wiki that is not a repository costs one subprocess rather
+    # than one per record. The shape checks below run either way.
+    in_repo = bool(git_last_commit(root, "."))
+    for vf in sorted(vdir.rglob("*.verify.md")):
+        rel = vf.relative_to(root)
+        fields = frontmatter(read(vf))
+        target = (fields.get("verifies") or [""])[0].strip()
+        stamped = (fields.get("verified-commit") or [""])[0].strip()
+        if not target:
+            rep.error(rel, "no `verifies:` — an audit record that does not name "
+                           "the page it read verifies nothing")
+            continue
+        if not (root / target).is_file():
+            rep.error(rel, "`verifies: %s` is not on disk" % target)
+            continue
+        if not stamped:
+            rep.error(rel, "no `verified-commit:` — a record with no hash cannot "
+                           "go stale, so it never expires")
+            continue
+        page_at = git_last_commit(root, target) if in_repo else ""
+        if page_at and not same_commit(stamped, page_at):
+            rep.warn(rel, "STALE-VERIFICATION: verified `%s` at `%s`, which is "
+                          "now at `%s` — queue it for the next audit batch, and "
+                          "not in the session that moved it"
+                     % (target, stamped[:SHORT_HASH], page_at[:SHORT_HASH]))
+
+
 def check_sidecar(root, artifact, rep, where):
     p = root / artifact
     side = p.with_suffix(p.suffix + ".prov.yml")
@@ -346,6 +416,7 @@ def main():
     rep = Report()
     check_sizes(root, rep)
     check_rationalization(root, rep)
+    check_verifications(root, rep)
     if (root / "raw").is_dir():
         check_ungrounded_raw(root, rep)
     for page in sorted((root / "wiki").rglob("*.md")):

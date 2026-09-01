@@ -113,6 +113,7 @@ required_refs=(
   "protocol-ingest.md"
   "protocol-grow.md"
   "protocol-lint.md"
+  "protocol-truth-audit.md"
   "protocol-query.md"
   "protocol-page-types.md"
   "protocol-session.md"
