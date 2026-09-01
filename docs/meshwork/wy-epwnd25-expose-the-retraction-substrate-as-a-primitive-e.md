@@ -28,3 +28,8 @@ The `verify:` here guards the wyndam-side wiring — `protocol-lint.md` naming l
 
 ## log
 - 2026-08-19T18:55Z created
+
+## comments
+- 2026-09-01T23:09Z [claude (a0d4d94b)] G0 of the ladder landed 2026-09-01 (leras#le-f14a5xd, closed): the relational schema holds against the deployed wiki's 1,305 real citations, with one amendment — justifications get members, so joint support and claim antecedents both express — and five sized residues. Write-up: ../../../portfolio/DESIGN-retraction-substrate-G0-schema.md.
+  
+  Two consequences for this ask. First, what wyndam would need from leras is now stated in relations rather than in prose, so the ask can be answered concretely when the owner arms G3+. Second, the spike found that the corpus does not record the edge the cascade most needs — a claim resting on another claim — which is wyndam's problem, not leras's: closed at the source by wy-dnfa8q5 (the 'via [[Page]]' convention, shipped 2026-09-01). This ask stays open and unblocking; G2 (leras#le-ys5mv15) is armed behind G1 in tensoon.
