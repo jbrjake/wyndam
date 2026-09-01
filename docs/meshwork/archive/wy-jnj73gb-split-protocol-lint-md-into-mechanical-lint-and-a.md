@@ -1,7 +1,7 @@
 ---
 id: wy-jnj73gb
 title: Split protocol-lint.md into mechanical lint and an independent truth audit
-status: open
+status: done
 labels: [p1]
 verify: exists skills/forging-knowledge-wiki/references/protocol-truth-audit.md
 docs:
@@ -27,3 +27,4 @@ Note the `_verification/` directory in the field wiki (208 files, entirely inven
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-09-01T19:32Z open→done — verify exit 0 @ 887f1df
