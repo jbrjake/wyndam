@@ -112,7 +112,7 @@ Writing one means stop — not soften it and continue. Then do exactly one of tw
 ## Directory contract
 `raw/` is defined by **provenance, not location**. "I wrote a curated note" and "I downloaded the paper" must produce different directories.
 
-- `raw/` — **artifacts only**: bytes that came from outside this model, over the network or from the user, plus deterministic tool extracts of those bytes (`.pdf`, `.html`, `.png`, `.txt`). Immutable, and model-write-forbidden except for tool-written downloads. **If you wrote it, it is not raw.**
+- `raw/` — **artifacts only**: bytes that came from outside this model, over the network or from the user, plus deterministic tool extracts of those bytes (`.pdf`, `.html`, `.png`, `.txt`). Immutable, and model-write-forbidden except for tool-written downloads. Image runs are filed per topic and numbered in capture order — `raw/<topic>/NN_<desc>.png`, per [protocols/ingest.md](protocols/ingest.md). **If you wrote it, it is not raw.**
 - `notes/` — model-authored commentary: summaries, extractions, syntheses, framings, "curated notes", plus the reports and audit records under `notes/lint/`, `notes/audits/` and `notes/verify/`. **Never citable.** A `notes/` path may not appear in a `sources:` field, and no citation chain may terminate there.
 - `wiki/` — LLM-authored encyclopedia pages, organized by category
 - `scripts/` — `evidence-lint.py`, invoked by `protocols/lint.md`

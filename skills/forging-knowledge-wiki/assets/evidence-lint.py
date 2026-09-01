@@ -15,6 +15,7 @@ Checks, by the precondition each one enforces:
   P1  sources: paths exist, are non-empty, are not .md, and are never notes/
   P1  every raw/*.md has a non-.md sibling artifact  (ungrounded-raw)
   --  a raw/ artifact's filename fits the cap a citation has to carry
+  --  a numbered image run under raw/<topic>/ has no gap in its frames
   P1  every [[raw/...]] resolves by full path, never by basename guess
   P2  every cited artifact has a .prov.yml whose bytes + sha256 match now
   P3  every quoted string attributed to [[raw/X]] appears in X's text layer
@@ -55,6 +56,9 @@ VOCAB_TRIGGER_ROWS, VOCAB_ERROR_ROWS, VOCAB_MIN_PAGES = 20, 40, 3
 # filesystems impose, and long enough that nearly every cohort wrote its own
 # defensive length check.
 RAW_NAME_CAP = 80
+# `raw/<topic>/NN_<desc>.png` — the field's own convention for image evidence,
+# arrived at twice independently. The number is capture order.
+FRAME_RE = re.compile(r"^(\d{2,})_")
 ROOT_FILES = ("index.md", "log.md", "frontiers.md", "CLAUDE.md", "STATE.md")
 TEXT_SUFFIXES = {".txt", ".md", ".html", ".htm", ".csv", ".json", ".xml"}
 MIN_QUOTE_LEN = 25
@@ -259,6 +263,32 @@ BOOTSTRAP_PATHS = {
     "notes/audits": "protocols/truth-audit.md files its batch report here",
     "notes/verify": "protocols/truth-audit.md files one record per audited page",
 }
+
+
+def check_image_runs(root, rep):
+    """Numbered image runs under `raw/<topic>/`.
+
+    A run's numbers are its capture order, and the order is part of what the
+    frames are evidence of. Nothing else in the tree records that a frame
+    existed: a document that vanishes leaves a dangling citation, while a
+    deleted frame leaves nothing at all, because the pages cite the frames
+    they used and never the run. The gap is the only trace, so it is reported
+    — as a Note, since a dropped capture and a withdrawn frame are both
+    legitimate and only the log can say which happened here.
+    """
+    for d in sorted(p for p in (root / "raw").rglob("*") if p.is_dir()):
+        nums = sorted({int(m.group(1)) for f in d.iterdir() if f.is_file()
+                       and (m := FRAME_RE.match(f.name))})
+        if len(nums) < 2:
+            continue
+        missing = [n for n in range(nums[0], nums[-1] + 1) if n not in nums]
+        if missing:
+            rep.note(d.relative_to(root),
+                     "image run %02d-%02d is missing %s — a failed capture and "
+                     "a withdrawn frame look identical here, so say which in "
+                     "the log. Never renumber: the frames are cited by path"
+                     % (nums[0], nums[-1],
+                        ", ".join("%02d" % n for n in missing[:8])))
 
 
 def check_bootstrap(root, rep):
@@ -697,6 +727,7 @@ def main():
     if (root / "raw").is_dir():
         check_ungrounded_raw(root, rep)
         check_raw_names(root, rep)
+        check_image_runs(root, rep)
     for page in sorted((root / "wiki").rglob("*.md")):
         check_page(root, page, rep)
 

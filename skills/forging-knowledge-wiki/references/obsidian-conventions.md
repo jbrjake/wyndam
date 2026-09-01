@@ -8,7 +8,7 @@ Three forms cover every link the wiki uses.
 
 - Cross-reference between two wiki pages — `[[Page Name]]`. Example: `Renewable adoption is constrained by [[Grid Capacity]].`
 - Aliased link, when the surface text differs from the page title — `[[Page Name|alias text]]`. Example: `Most projects rely on [[Lithium-Ion Battery Storage|battery storage]].`
-- Source citation from a wiki page back into an artifact — `[[raw/<filename>]]`, full path including extension. Example: `Capacity factor numbers come from [[raw/2024-iea-renewables-report.pdf]].`
+- Source citation from a wiki page back into an artifact — `[[raw/<filename>]]`, full path including extension. Example: `Capacity factor numbers come from [[raw/2024-iea-renewables-report.pdf]].` A frame from an image run carries its topic directory too: `[[raw/grid-dashboard/03_capacity-panel.png]]`.
 - Reference to model-authored commentary — `[[notes/<filename>]]`. A framing link, never a citation.
 
 > [!note]

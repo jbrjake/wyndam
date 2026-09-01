@@ -33,6 +33,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 - [Acquisition — before step 1](#acquisition--before-step-1)
 - [The 8-step ingest workflow](#the-8-step-ingest-workflow)
 - [Provenance sidecars](#provenance-sidecars)
+- [Image runs](#image-runs)
 - [Per-source-type notes](#per-source-type-notes)
 - [Pause-or-batch behavior](#pause-or-batch-behavior)
 - [Failure handling](#failure-handling)
@@ -82,7 +83,7 @@ Every artifact in `raw/` carries a sidecar at `raw/<file>.prov.yml` recording ho
 artifact: "raw/X.pdf"
 title: "The source's own title, in full, however long"
 topics: [pre-infusion, channeling]  # what the filename must not try to carry
-obtained: fetch                 # fetch | user-supplied | derived
+obtained: fetch                 # fetch | user-supplied | capture | derived
 obtained-at: 2026-08-19T14:02:11Z
 obtained-from: "https://…"      # the exact URL fetched — never a landing page you did not fetch
 obtained-by: WebFetch           # the tool that wrote the bytes; "human" for user-supplied
@@ -97,6 +98,16 @@ derived-by: "pdftotext -layout raw/X.pdf raw/X.pdf.txt"
 **Non-model-producible, or custody is only attested.** A model can type a `.md`; it cannot type a 412 KB file with a `%PDF` header. An artifact must be binary/markup, or the byte-exact output of a deterministic tool run over such a file. Anything else records `custody: attested`, and an attested artifact may not be the sole support for a load-bearing claim.
 
 **Honest limit, stated here rather than assumed:** a hash proves the file has not changed since it was recorded. It does not prove the bytes came from the URL claimed. The artifact's kind, not its hash, is what makes acquisition verifiable — which is why the rule above is the anti-forgery mechanism and the `raw/` ÷ `notes/` split is only its filing system.
+
+## Image runs
+
+Some evidence arrives as a run of frames rather than a document — a walkthrough, a scroll through something that cannot be downloaded, a session that has to be shown. The convention, which converged independently in two field sessions before anything specified it:
+
+**`raw/<topic>/NN_<desc>.png`** — one directory per topic, a zero-padded number in capture order, a short slug. The topic directory does not count against the filename cap; the cap is on the basename, and `NN_<desc>.png` sits far under it.
+
+- **The number is capture order and is never reassigned.** Frames are cited by path, so renumbering rewrites every citation — the filename-cap argument at a smaller scale. A withdrawn frame leaves its number empty, and `scripts/evidence-lint.py` notes the gap rather than guessing whether a capture failed or a frame was dropped. Say which in the log line.
+- **Every frame carries its own `.prov.yml`.** A run does not share one sidecar; custody is per artifact. Record `obtained: capture`, with `obtained-from:` naming the URL or application that was on screen and `obtained-by:` the tool that took it.
+- **A screenshot has no text layer.** A claim quoting text visible in a frame needs a deterministic extract beside it (`NN_<desc>.png.txt`, with `derived-by:` recording the OCR command); without one the quote cannot be checked, and lint says so instead of passing it. The locus for an image claim is the frame plus where in the frame — `03_settings.png, right panel` — never a line number.
 
 ## Per-source-type notes
 

@@ -370,6 +370,33 @@ grep -qF "CLAUDE.md" <<<"$out" \
   && bad "a CLAUDE.md with no vocabulary section was flagged" \
   || ok "a CLAUDE.md with no vocabulary section is not this check's business"
 
+# ---------------------------------------------------- numbered image runs
+#
+# `raw/<topic>/NN_<desc>.png`. The gap is the only trace a frame ever leaves:
+# a page cites the frames it used, never the run, so a deleted frame breaks no
+# link and shows up nowhere else.
+
+RUNS="$TMP/runs-root"
+mkdir -p "$RUNS/raw/settings-walkthrough" "$RUNS/raw/full-run" "$RUNS/wiki"
+for n in 01 02 04 05; do
+  printf 'PNG-ish bytes\n' >"$RUNS/raw/settings-walkthrough/${n}_frame.png"
+done
+for n in 01 02 03; do
+  printf 'PNG-ish bytes\n' >"$RUNS/raw/full-run/${n}_frame.png"
+done
+
+out="$(python3 "$LINT" --root "$RUNS" 2>&1)"
+code=$?
+expect "image run gap is noted" \
+       "image run 01-05 is missing 03"
+expect "the gap note refuses the renumber" \
+       "Never renumber: the frames are cited by path"
+grep -qF -- "full-run" <<<"$out" \
+  && bad "a complete run was reported" \
+  || ok "a run with no gap is silent"
+[[ $code -eq 0 ]] && ok "a gap is a note, not a blocked cohort" \
+                  || bad "image-run severity: want exit 0, got $code"
+
 # -------------------------------------------- the coordination files
 #
 # Every file a protocol writes into exists from bootstrap. `protocols/query.md`
