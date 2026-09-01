@@ -2,18 +2,19 @@
 id: wy-epwnd25
 title: Expose the retraction substrate as a primitive external citation graphs can consume
 status: open
-labels: [ask, leras]
+labels: [ask]
 verify: contains skills/forging-knowledge-wiki/references/protocol-lint.md /leras/
 docs:
   - docs/reviews/2026-08-19-field-lessons.md#§-the-five-structural-gaps
 relates:
   - wy-s6xsvf5
+to: leras
 seq: 210
 created: 2026-08-19T18:55Z
 ---
-**This is an ask addressed to leras from wyndam — but it does not yet surface there.** meshwork v0.3.2, the version this repo pins, has no ask support: `to:` is refused by `add --batch` as an unknown frontmatter key and there is no `to` column in the task schema. The skill text documents the feature ahead of the binary. So this is filed as an ordinary wyndam task carrying the `leras` label, and **nobody working in leras will see it**.
+**This is an ask addressed to leras from wyndam.** `to: leras` surfaces it in leras's prime/ready until some task records `answers: wyndam#wy-epwnd25`. It stays in wyndam's store — asks are a read-time join, never a write into the addressee's.
 
-To actually reach leras, either bump `.meshwork-version` once a release implements asks and add `to: leras`, or file a companion task directly in leras's own store (alias `le`).
+Filed 2026-08-19 without the key: v0.3.2, pinned then, refused `to:`, and the `leras` label was the workaround nobody there would see. Pin moved to v0.4.0 on 2026-09-01 and the key was added, as this body prescribed.
 
 Wyndam wikis need transitive retraction: withdraw support for a claim, and every claim whose justification is now empty retracts automatically, while claims with surviving alternative support stay. That is a justification-based truth maintenance system, and leras already has the primitive — a standing anti-join firing and un-firing on support's zero crossings, transitively via the DRed cone.
 

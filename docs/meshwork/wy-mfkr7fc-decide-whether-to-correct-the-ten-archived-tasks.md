@@ -31,3 +31,33 @@ created: 2026-08-20T11:18Z
   closed records to look tidier has its own smell.
   
   Jon's call. Drop this task if the answer is "leave it".
+- 2026-09-01T18:39Z [claude (22f16aee)] Portfolio-wide audit of this same bug, 2026-09-01, during the 0.4.0 migration.
+  
+  wyndam is the ONLY repo whose shim carries the fix. Every other registered
+  repo ships the BRIDGE-only block from install.md and is accruing misattributed
+  agent work right now: leras, sazed, marasi, tensoon, oreseur,
+  marasi-applied-r-and-d — plus meshwork's own root shim.
+  
+  oreseur hit it independently and filed the ask: oreseur#or-9c7n6hp. It carries
+  the env evidence this repo never gathered — the bridge var exists only under
+  the bridge entrypoint (desktop/web/SDK); plain CLI sessions export
+  CLAUDE_CODE_SESSION_ID and no bridge var, so the -n guard cannot fire. It
+  proposes the exact fallback wyndam already runs.
+  
+  Two things that ask does not cover, recorded here:
+  
+  1. migrate.md step 3 is self-propagating. It tells the migrator to "diff the
+     migrated shim against install.md's before committing" and calls that block
+     non-negotiable — which, followed literally, converts wyndam's fix back into
+     the bug. wyndam is the repo that instruction would damage.
+  
+  2. There is a standing ruling in tension with wyndam's state: per or-9c7n6hp,
+     the owner ruled 2026-08-31 that oreseur's shim stays byte-identical to
+     install.md until a release fixes it. wyndam's shim has deviated since
+     2026-08-20. Whether wyndam reverts to match, or the ruling widens to bless
+     the patch portfolio-wide, is the owner's call — flagging it, not deciding.
+  
+  Bearing on this task's own open question: the eight misattributed archived
+  tasks are not a wyndam-local accident. The same silent misattribution is in
+  six sibling stores, so "rewrite the records" would be a portfolio-scale
+  decision, while "leave it, the commits carry the trail" stays local and cheap.
