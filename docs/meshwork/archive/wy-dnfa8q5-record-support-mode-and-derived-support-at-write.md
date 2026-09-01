@@ -1,7 +1,7 @@
 ---
 id: wy-dnfa8q5
 title: Record support mode and derived support at write time
-status: open
+status: done
 labels: [p1]
 discovered-from: wy-epwnd25
 verify: contains skills/forging-knowledge-wiki/references/obsidian-conventions.md /derived support/
@@ -29,3 +29,5 @@ Do this before G1 extraction rather than after: extraction reads what is written
 
 ## log
 - 2026-09-01T23:04Z created
+- 2026-09-01T23:05Z open→doing — claimed by claude (a0d4d94b)
+- 2026-09-01T23:08Z doing→done — verify exit 0 @ d822bd5+1
