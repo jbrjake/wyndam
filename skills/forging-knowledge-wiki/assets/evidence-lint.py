@@ -14,6 +14,7 @@ Checks, by the precondition each one enforces:
 
   P1  sources: paths exist, are non-empty, are not .md, and are never notes/
   P1  every raw/*.md has a non-.md sibling artifact  (ungrounded-raw)
+  --  a raw/ artifact's filename fits the cap a citation has to carry
   P1  every [[raw/...]] resolves by full path, never by basename guess
   P2  every cited artifact has a .prov.yml whose bytes + sha256 match now
   P3  every quoted string attributed to [[raw/X]] appears in X's text layer
@@ -48,6 +49,11 @@ STATE_ERROR_LINES = 150
 # trigger is where consolidation is due; the ceiling is where the table has
 # stopped being a baseline lint can hold pages against.
 VOCAB_TRIGGER_ROWS, VOCAB_ERROR_ROWS, VOCAB_MIN_PAGES = 20, 40, 3
+# Basename, not path: a [[raw/...]] citation carries the basename, and in the
+# field it reached 269 characters — within sight of the 255-byte limit most
+# filesystems impose, and long enough that nearly every cohort wrote its own
+# defensive length check.
+RAW_NAME_CAP = 80
 ROOT_FILES = ("index.md", "log.md", "frontiers.md", "CLAUDE.md", "STATE.md")
 TEXT_SUFFIXES = {".txt", ".md", ".html", ".htm", ".csv", ".json", ".xml"}
 MIN_QUOTE_LEN = 25
@@ -239,6 +245,29 @@ def check_ungrounded_raw(root, rep):
         else:
             rep.error(rel, "UNGROUNDED: no non-.md sibling artifact. If you "
                            "wrote it, it is not raw")
+
+
+def check_raw_names(root, rep):
+    """The slug is an identifier, not a description.
+
+    The cap is on the basename because that is what a `[[raw/...]]` citation
+    carries, and the warning is meant to land before any page does cite it:
+    afterwards the rename is a sweep of every link naming the file, which is
+    the same shape of work as a retraction sweep and just as easy to leave
+    half-done. Sidecars and text extracts inherit the artifact's name, so only
+    the artifact is reported — fixing it fixes them.
+    """
+    for f in sorted((root / "raw").rglob("*")):
+        if not f.is_file() or f.name.endswith(".prov.yml"):
+            continue
+        if (f.parent / f.stem).is_file():
+            continue  # X.pdf.txt — a derived extract, named by its artifact
+        if len(f.name) > RAW_NAME_CAP:
+            rep.warn(f.relative_to(root),
+                     "%d-character filename, over the %d cap — the slug is an "
+                     "identifier, not a description; topics and the source's "
+                     "own title belong in the sidecar. Rename it before a page "
+                     "cites it" % (len(f.name), RAW_NAME_CAP))
 
 
 def rationalization_msg(phrase):
@@ -629,6 +658,7 @@ def main():
     check_verifications(root, rep)
     if (root / "raw").is_dir():
         check_ungrounded_raw(root, rep)
+        check_raw_names(root, rep)
     for page in sorted((root / "wiki").rglob("*.md")):
         check_page(root, page, rep)
 

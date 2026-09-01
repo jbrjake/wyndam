@@ -62,7 +62,8 @@ rm -f "$CLEAN/wiki/dirty.md" "$CLEAN/wiki/oversize.md" "$CLEAN/wiki/warnsize.md"
       "$CLEAN/notes/verify/no-target.verify.md" \
       "$CLEAN/notes/verify/absent-page.verify.md" \
       "$CLEAN/notes/verify/no-commit.verify.md" \
-      "$CLEAN/log/2026-06.md" "$CLEAN/log/2026-07.md"
+      "$CLEAN/log/2026-06.md" "$CLEAN/log/2026-07.md" \
+      "$CLEAN"/raw/2026-06-11_a*.txt   # the over-cap filename seal generates
 
 # ---------------------------------------------------------------- dirty root
 
@@ -122,6 +123,7 @@ expect "verify record has no target" "no \`verifies:\` — an audit record that 
 expect "verify record page absent"  "\`verifies: wiki/never-written.md\` is not on disk"
 expect "verify record has no hash"  "no \`verified-commit:\` — a record with no hash cannot"
 expect "prose-in-raw warning"       "prose in raw/ — belongs in notes/"
+expect "raw filename over the cap"  "81-character filename, over the 80 cap"
 expect "page line ceiling error"    "601 lines, over the 600 ceiling"
 expect "page line ceiling warning"  "401 lines, approaching the 600 ceiling"
 expect "root byte ceiling error"    "bytes, over the 100000 ceiling"
@@ -146,7 +148,7 @@ done
 # a drift is a real signal: either a check changed, or the fixture grew and the
 # expected set was not updated with it. Update the numbers deliberately.
 want_errors=30
-want_warnings=4
+want_warnings=5
 summary="$(tail -n 1 <<<"$out")"
 if [[ "$summary" == "$want_errors error(s), $want_warnings warning(s), 0 note(s)" ]]; then
   ok "finding counts: $summary"

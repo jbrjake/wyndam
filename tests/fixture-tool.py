@@ -37,6 +37,7 @@ from pathlib import Path
 PAGE_WARN_LINES, PAGE_ERROR_LINES = 400, 600
 ROOT_WARN_BYTES, ROOT_ERROR_BYTES = 50_000, 100_000
 STATE_ERROR_LINES = 150
+RAW_NAME_CAP = 80
 
 FILLER = "Filler line %d, present only to give the size check something to count.\n"
 
@@ -84,6 +85,15 @@ def seal(src: Path, dest: Path) -> None:
             body.append(line)
             size += len(line.encode("utf-8"))
         (dest / name).write_text("".join(body), encoding="utf-8")
+
+    # An artifact one character over the filename cap. Derived like the size
+    # fixtures, and for the same reason — a name whose length is typed by hand
+    # stops testing the boundary the moment the constant moves. It is cited by
+    # nothing, which is the state the warning is written for.
+    over = "2026-06-11_" + "a" * (RAW_NAME_CAP + 1 - len("2026-06-11_.txt"))
+    (dest / "raw" / (over + ".txt")).write_text(
+        "Bytes from outside the model, under a name nobody can read.\n",
+        encoding="utf-8")
 
     # log.md carries the anti-rationalization tell as well as its size warning.
     # This is where the tell actually lands in the field: the model narrates the

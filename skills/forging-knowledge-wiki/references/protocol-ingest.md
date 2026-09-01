@@ -63,7 +63,7 @@ Getting the bytes is part of this protocol, not a precondition of it. Work the l
 
 ## The 8-step ingest workflow
 
-1. **Run source-acceptance check.** Load `protocols/source-quality.md`. Run the two-pass acceptance checklist against the source. If REJECT, stop, log the rejection in `log/YYYY-MM.md` with reason, and DO NOT save to `raw/`. If ACCEPT-WITH-FLAG, save to `raw/` with the flag captured in frontmatter. The `raw/` filename convention is `YYYY-MM-DD_<slug>.<ext>` so chronological listing matches ingest order.
+1. **Run source-acceptance check.** Load `protocols/source-quality.md`. Run the two-pass acceptance checklist against the source. If REJECT, stop, log the rejection in `log/YYYY-MM.md` with reason, and DO NOT save to `raw/`. If ACCEPT-WITH-FLAG, save to `raw/` with the flag captured in frontmatter. The `raw/` filename convention is `YYYY-MM-DD_<slug>.<ext>` so chronological listing matches ingest order, under a **filename cap of 80 characters** for the whole basename. The slug is an identifier, not a description: the source's own long title, its subtitle, and the topics it covers go in the sidecar's `title:` and `topics:` fields, which are searchable and cost nothing to change. A filename costs something to change — in the field they reached **269 characters**, and once a page cites one, renaming it is a sweep of every `[[raw/…]]` link that names it. `scripts/evidence-lint.py` warns at the cap, which is early enough that the rename is still free.
    **`raw/` takes artifacts only** — the fetched bytes as fetched, plus deterministic tool extracts of them. Anything you compose *about* the source is a note: it goes to `notes/<slug>.md` and may never appear in a `sources:` field. **If you wrote it, it is not raw.**
 2. **Read source completely.** Don't skim. Note the actual claims, the supporting evidence, and the citation chains. If the source cites a paper that contradicts an existing wiki page, flag the citation now — step 7 will need it.
 3. **Identify affected wiki pages.** Grep `index.md` for related concepts and named entities. Compile a list of pages this source touches or contradicts. A "touch" means the source provides new evidence for, against, or alongside an existing claim. Pages with no overlap go on a separate "new-page candidates" list.
@@ -80,6 +80,8 @@ Every artifact in `raw/` carries a sidecar at `raw/<file>.prov.yml` recording ho
 
 ```yaml
 artifact: "raw/X.pdf"
+title: "The source's own title, in full, however long"
+topics: [pre-infusion, channeling]  # what the filename must not try to carry
 obtained: fetch                 # fetch | user-supplied | derived
 obtained-at: 2026-08-19T14:02:11Z
 obtained-from: "https://…"      # the exact URL fetched — never a landing page you did not fetch
@@ -89,6 +91,8 @@ sha256: 3f9c…
 derived-from: "raw/X.pdf"       # derived artifacts only
 derived-by: "pdftotext -layout raw/X.pdf raw/X.pdf.txt"
 ```
+
+`title:` and `topics:` are the sidecar's half of the filename cap: an artifact has no frontmatter of its own, so its sidecar is where the descriptive text lives. Grep them to find a source; do not read the filename for meaning.
 
 **Non-model-producible, or custody is only attested.** A model can type a `.md`; it cannot type a 412 KB file with a `%PDF` header. An artifact must be binary/markup, or the byte-exact output of a deterministic tool run over such a file. Anything else records `custody: attested`, and an attested artifact may not be the sole support for a load-bearing claim.
 
