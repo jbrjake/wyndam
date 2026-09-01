@@ -1,7 +1,7 @@
 ---
 id: wy-j5jgxz7
 title: Create protocol-referenced coordination files at bootstrap
-status: open
+status: done
 labels: [p2]
 verify: contains skills/forging-knowledge-wiki/SKILL.md /lint-queue/
 docs:
@@ -15,6 +15,8 @@ Sweep the protocols for every file they reference, and create them at generation
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-09-01T20:07Z open→doing — claimed by claude (a0d4d94b)
+- 2026-09-01T20:10Z doing→done — verify exit 0 @ 5cebf8c+1
 
 ## comments
 - 2026-09-01T19:32Z [claude (7cb2f1c4)] The truth-audit split (887f1df) added three more protocol-referenced directories to this task's set: notes/lint/ (lint's report file), notes/audits/ (batch reports) and notes/verify/ (the .verify.md records evidence-lint.py's check_verifications reads). Unlike query.md's lint-queue.md these are directories a Write creates on the fly, so nothing dangles today — but they belong in generation step 6's mkdir -p alongside the rest when this task lands, and notes/verify is now load-bearing for a script check.
