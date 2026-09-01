@@ -1,7 +1,7 @@
 ---
 id: wy-mfkr7fc
 title: Correct the author on the eight archived tasks misattributed to Jon Rubin
-status: open
+status: dropped
 verify: "all(contains docs/meshwork/archive/wy-1xjybyg-ship-the-mechanical-checks-as-a-generated-script.md /claimed by claude/,contains docs/meshwork/archive/wy-6x4ekeb-standardize-the-provenance-frontmatter-field-so-t.md /claimed by claude/,contains docs/meshwork/archive/wy-80rjb95-redefine-raw-by-provenance-and-add-a-non-citable.md /claimed by claude/,contains docs/meshwork/archive/wy-avapez1-add-the-acquisition-step-and-blocked-source-esca.md /claimed by claude/,contains docs/meshwork/archive/wy-hx63hp3-delete-the-paraphrase-instruction-at-protocol-gr.md /claimed by claude/,contains docs/meshwork/archive/wy-k2dvfsj-land-protocol-evidence-md-into-references-and-wi.md /claimed by claude/,contains docs/meshwork/archive/wy-nzn84wn-add-size-ceilings-as-protocol-lint-md-check-1-bl.md /claimed by claude/,contains docs/meshwork/archive/wy-t6nwdj6-ship-provenance-sidecars-and-the-non-model-produ.md /claimed by claude/)"
 seq: 200
 created: 2026-08-20T11:18Z
@@ -9,6 +9,7 @@ created: 2026-08-20T11:18Z
 
 ## log
 - 2026-08-20T11:18Z created
+- 2026-09-01T19:50Z open→dropped — Owner ruled 2026-09-01: leave the old records alone. The commits carry the real trail; the shim fix stops it recurring.
 
 ## comments
 - 2026-08-20T11:21Z [claude (2776bb40)] Discovered while closing wy-ybc3qmp. docs/meshwork/meshwork (the shim)
@@ -61,3 +62,6 @@ created: 2026-08-20T11:18Z
   tasks are not a wyndam-local accident. The same silent misattribution is in
   six sibling stores, so "rewrite the records" would be a portfolio-scale
   decision, while "leave it, the commits carry the trail" stays local and cheap.
+- 2026-09-01T19:50Z [claude (7cb2f1c4)] Owner's ruling, 2026-09-01: leave the old records alone. Not rewriting the eight archived files. The commits carry the real trail, and rewriting closed records to look tidier is its own smell — the shim fix (2026-08-20) stops the misattribution going forward, which is the part that mattered.
+  
+  Dropping per this task's own instruction. Two things recorded in the 2026-09-01 comment are NOT settled by this ruling and outlive the drop: (1) migrate.md step 3 tells the migrator to diff the shim against install.md and calls that non-negotiable, which followed literally converts wyndam's fix back into the bug; (2) the 2026-08-31 ruling on oreseur#or-9c7n6hp keeps that shim byte-identical to install.md while wyndam's has deviated since 2026-08-20. Both are meshwork/portfolio-scope and still the owner's call.
