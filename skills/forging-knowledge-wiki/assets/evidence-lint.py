@@ -260,6 +260,8 @@ BOOTSTRAP_PATHS = {
                     "protocols/evidence.md queues NEEDS-ARTIFACT there",
     "lint-queue.md": "protocols/query.md appends query-surfaced findings to it",
     "notes/lint": "protocols/lint.md files a report here every run",
+    "notes/research": "protocols/grow.md files delegated research reports here, "
+                      "negative searches included",
     "notes/audits": "protocols/truth-audit.md files its batch report here",
     "notes/verify": "protocols/truth-audit.md files one record per audited page",
 }

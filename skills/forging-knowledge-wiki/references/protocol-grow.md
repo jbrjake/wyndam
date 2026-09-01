@@ -34,6 +34,7 @@ The skill must replace every `{{...}}` marker below with the corresponding inter
 - [Mode selection](#mode-selection)
 - [The 8-step grow workflow](#the-8-step-grow-workflow)
 - [Vocabulary derivation for step 3 queries](#vocabulary-derivation-for-step-3-queries)
+- [Delegated research](#delegated-research)
 - [Safety rails](#safety-rails)
 - [Failure handling](#failure-handling)
 - [Worked example: pure auto-research run](#worked-example-pure-auto-research-run)
@@ -104,6 +105,16 @@ The five WebSearch queries at step 3 (pure-auto-research sub-mode) are not free-
 - One query pairs the topic with a methodological qualifier (e.g. "study", "review", "meta-analysis") to bias toward higher-tier sources.
 
 If `CLAUDE.md` has fewer than three vocabulary entries to draw from, fall back to topic-phrase variants and surface a note to the user that the vocabulary corpus is thin. Do not pad the query set with model-generated synonyms not grounded in `CLAUDE.md`.
+
+## Delegated research
+
+A background agent — a subagent, a research tool, anything that runs its own searches and hands back prose — is a search that happened in a context this one will never see again. Three rules keep it from evaporating.
+
+**Persist the report verbatim before synthesizing from it.** It lands at `notes/research/<YYYY-MM-DD>-<slug>.md`, with frontmatter naming what produced it, when, the prompt it was given, and the queries it ran. Write the file first and read it for content second: a report folded into a cohort plan and then dropped takes its own searches with it, and no later session can tell that the ground was already covered.
+
+**Copy its negative-search section, and treat a report without one as incomplete.** What an agent checked and found empty is the most expensive knowledge in the run to regenerate, and it is the only part that leaves no other trace — every positive finding leaves an artifact in `raw/`, the negatives leave nothing at all. Ask for the missing section, or record in the report's frontmatter that none was given, which is itself worth knowing. This is also where Precondition 6's `## Search declared` block comes from: a negative claim needs a declared search naming what was *not* searched, and that text is the report's rather than a later reconstruction of it.
+
+**The report is a map, not evidence.** It is model-authored, so it lives under `notes/` and may never appear in a `sources:` field. Every claim in it that reaches `wiki/` is re-grounded on an artifact this run actually fetched into `raw/`, with its own sidecar and its own character-exact quote. An agent's confident prose about a document it read is the exact shape of the field's central defect; the only thing that makes it safe is that it is filed where prose goes.
 
 ## Safety rails
 

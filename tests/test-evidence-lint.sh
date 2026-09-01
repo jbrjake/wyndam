@@ -417,6 +417,8 @@ expect "bootstrap: lint-queue.md" \
        "\`lint-queue.md\` — missing — protocols/query.md appends"
 expect "bootstrap: notes/verify" \
        "\`notes/verify\` — missing — protocols/truth-audit.md files one record"
+expect "bootstrap: notes/research" \
+       "\`notes/research\` — missing — protocols/grow.md files delegated"
 expect "bootstrap: frontiers.md is not optional" \
        "\`frontiers.md\` — missing — protocols/ingest.md records BLOCKED"
 expect "bootstrap: names the reason, not just the file" \
@@ -424,7 +426,8 @@ expect "bootstrap: names the reason, not just the file" \
 [[ $code -eq 0 ]] && ok "an unfurnished wiki warns, it does not block" \
                   || bad "bootstrap severity: want exit 0, got $code"
 
-mkdir -p "$BOOT/notes/lint" "$BOOT/notes/audits" "$BOOT/notes/verify"
+mkdir -p "$BOOT/notes/lint" "$BOOT/notes/audits" "$BOOT/notes/verify" \
+         "$BOOT/notes/research"
 for f in index.md log.md STATE.md frontiers.md lint-queue.md; do
   printf -- '# %s\n' "$f" >"$BOOT/$f"
 done
