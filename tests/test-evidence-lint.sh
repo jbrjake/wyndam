@@ -60,7 +60,8 @@ rm -f "$CLEAN/wiki/dirty.md" "$CLEAN/wiki/oversize.md" "$CLEAN/wiki/warnsize.md"
       "$CLEAN/raw/hash-mismatch.txt" "$CLEAN/raw/hash-mismatch.txt.prov.yml" \
       "$CLEAN/notes/verify/no-target.verify.md" \
       "$CLEAN/notes/verify/absent-page.verify.md" \
-      "$CLEAN/notes/verify/no-commit.verify.md"
+      "$CLEAN/notes/verify/no-commit.verify.md" \
+      "$CLEAN/log/2026-06.md" "$CLEAN/log/2026-07.md"
 
 # ---------------------------------------------------------------- dirty root
 
@@ -104,6 +105,10 @@ expect "P6 negation undeclared"     "negative or closing claim with no \`## Sear
 expect "marker survives"            "NEEDS-FETCH marker in a shipped page"
 expect "tripwire in a page"         "\`wiki/dirty.md\` — \"overdetermined\""
 expect_re "tripwire in log.md"      '^- `log\.md:[0-9]+` — "audit already"'
+# The rotation moves the entries; if the tripwire did not move with them, the
+# fix would have opened the blind spot it was meant to close.
+expect_re "tripwire in a log period" '^- `log/2026-06\.md:[0-9]+` — "safe to skip"'
+expect "log.md holds periods, not entries" "in the period index — entries append to \`log/YYYY-MM.md\`"
 expect "tripwire names both exits"  "ask the user for the reduction and wait"
 # dirty.md wraps "can be / skipped" across a line break. Prose wraps constantly,
 # so a tripwire a newline walks through is not a tripwire — this asserts the
@@ -116,6 +121,7 @@ expect "prose-in-raw warning"       "prose in raw/ — belongs in notes/"
 expect "page line ceiling error"    "601 lines, over the 600 ceiling"
 expect "page line ceiling warning"  "401 lines, approaching the 600 ceiling"
 expect "root byte ceiling error"    "bytes, over the 100000 ceiling"
+expect_re "period file byte ceiling" '^- `log/2026-07\.md` — [0-9]+ bytes, over the 100000 ceiling'
 expect "root byte ceiling warning"  "bytes, approaching the 100000 ceiling"
 expect "STATE.md line ceiling"      "151 lines, over the 150 ceiling"
 expect_re "tripwire in STATE.md"    '^- `STATE\.md:[0-9]+` — "no need to re-verify"'
@@ -135,8 +141,8 @@ done
 # Exact counts. These are a golden number over a fixture this repo controls, so
 # a drift is a real signal: either a check changed, or the fixture grew and the
 # expected set was not updated with it. Update the numbers deliberately.
-want_errors=25
-want_warnings=3
+want_errors=27
+want_warnings=4
 summary="$(tail -n 1 <<<"$out")"
 if [[ "$summary" == "$want_errors error(s), $want_warnings warning(s), 0 note(s)" ]]; then
   ok "finding counts: $summary"

@@ -63,7 +63,7 @@ Pick one of three modes before starting step 1. The mode chosen drives step 3's 
 - **Anchored:** the user passed 1-3 seed URLs/files at invocation. The seed sources anchor the topic frame; auto-research fills the gaps the seeds raise but do not answer. Lower rejection rates because the seeds usually point at sane neighbors.
 - **Augment-only:** the user said "expand on existing X" AND `wiki/X.md` already exists. No new top-level topic page; the protocol extends the existing one and writes adjacent satellite pages. Scope is bounded by the existing page's open questions and the latest lint output.
 
-The selected mode is recorded in `log.md` at step 1 so the audit trail shows which sub-flow ran. If two modes would both apply (e.g. seed sources passed AND existing page exists), prefer augment-only and treat the seeds as additional inputs to the existing page rather than starting a new one.
+The selected mode is recorded in the current log period at step 1 so the audit trail shows which sub-flow ran. If two modes would both apply (e.g. seed sources passed AND existing page exists), prefer augment-only and treat the seeds as additional inputs to the existing page rather than starting a new one.
 
 ## The 8-step grow workflow
 
@@ -75,7 +75,7 @@ The selected mode is recorded in `log.md` at step 1 so the audit trail shows whi
      - **Acceptance verdict** → frontmatter on `notes/<slug>.md`: `source-type`, `source-tier`, `query-used`, `quality-flags`, `accepted-with-flag-reason`.
    - **Anchored:** Read the seed sources first. Identify natural follow-up queries the seeds raise but do not answer. Then run auto-research to fill those gaps. Each follow-up source still passes the acceptance gate before saving.
    - **Augment-only:** Re-read the existing wiki page. Identify the gaps the page itself flags (e.g. `## Open questions`) or that the most recent lint surfaced. Search to fill exactly those gaps; do not expand scope opportunistically.
-4. **Cohort plan.** Before writing any wiki pages, draft a one-page plan: pages to write, dependency order (which pages must exist before others can link to them), and which sources feed each page. Show the plan to the user for pruning UNLESS growth-posture is `autonomous`. The plan is saved as a comment block at the top of the next `log.md` entry so the audit trail captures what was attempted, not just what landed.
+4. **Cohort plan.** Before writing any wiki pages, draft a one-page plan: pages to write, dependency order (which pages must exist before others can link to them), and which sources feed each page. Show the plan to the user for pruning UNLESS growth-posture is `autonomous`. The plan is saved as a comment block at the top of the next log entry so the audit trail captures what was attempted, not just what landed.
 5. **Write pages one at a time.** For each page in cohort order:
    - Read all relevant raw sources end-to-end.
    - Write `wiki/<category>/<slug>.md` with the required frontmatter from `protocols/page-types.md`.
@@ -83,13 +83,13 @@ The selected mode is recorded in `log.md` at step 1 so the audit trail shows whi
    - Insert `[[wikilinks]]` to existing pages — verify with grep first that the target page actually exists. Do not link to pages that have not been written yet; queue those links for the next cohort.
    - Cross-add backlinks: every page linked-to gets a reciprocal `[[<new-page>]]` in its see-also section.
    - Update `index.md` with the new entry and one-line summary.
-   - Append to `log.md`: `## [YYYY-MM-DD HH:MM] grow | <title> | <one-line summary>`.
+   - Append to the current log period (`log/YYYY-MM.md`): `## [YYYY-MM-DD HH:MM] grow | <title> | <one-line summary>`.
 6. **Lint after each cohort.** Default cohort size is {{COHORT_SIZE}} pages. Once the cohort is written, invoke `protocols/lint.md`. Fix orphans, contradictions, and vocabulary drift before starting the next cohort. Lint failures block the next cohort from starting. **Never invoke `protocols/truth-audit.md` from here** — an audit run by the context that wrote the pages is not an audit. Carry its `STALE-VERIFICATION` warnings into `STATE.md` for a later session instead.
 7. **Stop conditions.** Halt when ANY of the following hits:
    - Cohort plan exhausted (every page in the plan has been written and linted).
    - User halts (explicit "stop" or comparable).
    - Three consecutive WebSearches return only sources already cited in `raw/` — **the query set is exhausted**. That is a fact about the search, not about the topic; writing it up as "adequately covered" is a negative claim and takes the route in [Active configuration](#active-configuration).
-8. **Hand back.** Print a closing summary: pages added (with paths), `log.md` entries written, and a list of suggested next topics surfaced during research. If `{{FRONTIERS_FILE_OPTIONAL}}` is `true`, queue the suggested next topics in `frontiers.md` rather than only printing them.
+8. **Hand back.** Print a closing summary: pages added (with paths), log entries written, and a list of suggested next topics surfaced during research. If `{{FRONTIERS_FILE_OPTIONAL}}` is `true`, queue the suggested next topics in `frontiers.md` rather than only printing them.
 
 ## Vocabulary derivation for step 3 queries
 
@@ -130,7 +130,7 @@ Step 3 (source acquisition): WebSearch fires five queries derived from `CLAUDE.m
 
 Step 4 (cohort plan): plan lists four pages — `pre-infusion.md` (parent), `pre-infusion-by-roast.md`, `channeling.md`, `bloom-phase.md` — with `pre-infusion.md` first so the rest can backlink. User prunes `bloom-phase.md` ("not yet, do that next session"). Plan now three pages.
 
-Step 5 (write): three pages drafted in dependency order. Each page reads its assigned raw sources, uses canonical vocabulary, inserts wikilinks only to pages already on disk, and adds reciprocal backlinks. `index.md` and `log.md` updated after each page.
+Step 5 (write): three pages drafted in dependency order. Each page reads its assigned raw sources, uses canonical vocabulary, inserts wikilinks only to pages already on disk, and adds reciprocal backlinks. `index.md` and the current log period updated after each page.
 
 Step 6 (lint): cohort size {{COHORT_SIZE}} hit. Lint runs. One orphan flagged (a wikilink to `[[basket-types]]` that doesn't exist yet) — converted to a plain-text mention with a `frontiers.md` queue entry.
 

@@ -41,7 +41,7 @@ Twice per session, always, without being asked:
 - **Open** — at the very start, before any read of `wiki/` and before any write.
 - **Close** — when the unit of work finishes, when the user says anything that ends the session, or when you notice context running short. **Self-triggered.** Waiting to be told to close is how a session's work is lost.
 
-This wiki is built across context wipes. What a future session knows about this one, it knows from `STATE.md`, `log.md`, and the git history. Nothing else survives.
+This wiki is built across context wipes. What a future session knows about this one, it knows from `STATE.md`, `log/`, and the git history. Nothing else survives.
 
 ## Open ritual
 
@@ -50,7 +50,7 @@ Six steps, in order. Do not start on the objective partway through them.
 1. **Check for a dangling crash marker.** Grep `STATE.md` for `IN_PROGRESS:`. If one is there, the last session died mid-unit — go to Crash recovery before anything else.
 2. **Read `CLAUDE.md` in full.** The evidence contract binds this session, and it is read, not recalled.
 3. **Read `STATE.md` in full.** It is under 150 lines by construction, so there is no excuse to skim it.
-4. **Read the last 20 lines of the current log period** — `log.md`, or the newest `log/YYYY-MM.md` once the wiki has rotated.
+4. **Read the last 20 lines of the newest `log/YYYY-MM.md`** — the current period. `log.md` is the index of periods and carries no entries.
 5. **Report the repo state.** Run `git status --short` and `git log origin/main..HEAD --oneline`, and say plainly what is uncommitted and what is unpushed. Do not silently tidy either one: a dirty tree at open is evidence about the previous session, and the user may want to see it before it disappears.
 6. **Restate the objective in one sentence and name the protocol you are about to run.** *"Objective: add three pages on pre-infusion. Running `protocols/grow.md`."* If you cannot write that sentence from steps 2–4, the state files failed — say so and ask, rather than inventing an objective.
 
@@ -81,7 +81,7 @@ Updated: YYYY-MM-DD HH:MM
 <one imperative sentence: the first thing the next session should do>
 ```
 
-It is a handoff, not a history — `log.md` is the history and git is the record. When a section outlives its usefulness, **delete those lines**. An overwritten file that gets edited like an append-only one becomes the thing it was meant to prevent.
+It is a handoff, not a history — `log/` is the history and git is the record. When a section outlives its usefulness, **delete those lines**. An overwritten file that gets edited like an append-only one becomes the thing it was meant to prevent.
 
 ## Crash recovery
 
@@ -103,12 +103,12 @@ Self-triggered. Six steps, in order, and step 6 is not optional:
 2. **Clear the `IN_PROGRESS:` marker** if one is set.
 3. **Commit.** The message names the operation and the pages touched.
 4. **Push.** Every close, no exceptions. No posture lowers this.
-5. **Append one line to `log.md`:** `## [YYYY-MM-DD HH:MM] session | <objective> | <what landed>`.
+5. **Append one line to the current log period** (`log/YYYY-MM.md`, created with its `log.md` index line if this is the month's first entry): `## [YYYY-MM-DD HH:MM] session | <objective> | <what landed>`.
 6. **Assert it, by running the commands:** `git status --porcelain` is empty and `git log origin/main..HEAD` is empty. Paste both results. A close that reports success without running them is not a close.
 
 **Hard rule — durable knowledge lives in the wiki directory. Never persist wiki state to a store outside it.**
 
-No conclusions in your own memory files, no state in a scratch directory, no handoff pasted into a chat you assume the next session can see. If it matters after this session it goes in `STATE.md`, `log.md`, `frontiers.md`, or a page — inside the wiki, inside git, pushed. The rule sits here because here is where the pressure to break it is felt: the end of a long session, when a scratchpad is quicker. In the field, durable conclusions went to the agent's own memory directory in 9–12 of 25 sessions — outside the wiki, outside git, invisible to every other tool that ever opened the project.
+No conclusions in your own memory files, no state in a scratch directory, no handoff pasted into a chat you assume the next session can see. If it matters after this session it goes in `STATE.md`, `log/YYYY-MM.md`, `frontiers.md`, or a page — inside the wiki, inside git, pushed. The rule sits here because here is where the pressure to break it is felt: the end of a long session, when a scratchpad is quicker. In the field, durable conclusions went to the agent's own memory directory in 9–12 of 25 sessions — outside the wiki, outside git, invisible to every other tool that ever opened the project.
 
 Push belongs to the same failure. Across those 25 sessions `git push` ran exactly once while 68 commits sat on a local branch. A commit that is not pushed is one disk failure away from never having happened.
 
@@ -118,7 +118,7 @@ Push belongs to the same failure. Across those 25 sessions `git push` ran exactl
 - **Not a git repository yet.** The bootstrap initializes one, so this means it failed or the wiki predates that. Run `git init -b main` and commit the tree at this close, then tell the user a remote is needed — until there is one, the wiki's whole history is on one disk.
 - **No git remote configured.** Say so at open, once. Step 4 and step 6's push assertion become "no remote"; the rest of the ritual is unchanged.
 - **`STATE.md` missing.** Treat it as a first session: write it from the skeleton above, note the absence in the log line, carry on.
-- **`STATE.md` over the ceiling at close.** Cut it, do not rotate it. Content worth keeping goes to `log.md` or a page; the rest was already stale.
+- **`STATE.md` over the ceiling at close.** Cut it, do not rotate it. Content worth keeping goes to the current log period or a page; the rest was already stale.
 - **Context running out mid-unit.** Close early. A close whose "Half-done, and where" section is filled in beats a session that ends with the work living only in a transcript.
 ~~~~
 

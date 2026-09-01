@@ -70,8 +70,11 @@ def seal(src: Path, dest: Path) -> None:
         "".join(FILLER % i for i in range(1, PAGE_WARN_LINES + 2)),
         encoding="utf-8")
 
+    # log/2026-07.md proves the ceiling followed the entries through the
+    # rotation: a period file is bounded exactly like the root file it replaced.
     for name, target in (("index.md", ROOT_ERROR_BYTES),
-                         ("log.md", ROOT_WARN_BYTES)):
+                         ("log.md", ROOT_WARN_BYTES),
+                         ("log/2026-07.md", ROOT_ERROR_BYTES)):
         body = []
         size = 0
         i = 0

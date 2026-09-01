@@ -176,7 +176,9 @@ espresso-extraction/
 ├── STATE.md         # the handoff — bounded, overwritten, never appended to
 ├── frontiers.md
 ├── index.md
-├── log.md
+├── log.md          # the period index — one line per month, never entries
+├── log/
+│   └── 2026-09.md  # the entries, one file per calendar month
 ├── protocols/
 │   ├── evidence.md
 │   ├── grow.md
@@ -221,7 +223,7 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 5. **Obsidian compliance check.** Load `references/obsidian-conventions.md`. Verify two things on the generated `CLAUDE.md` (and on every protocol file): the frontmatter matches the documented standard, and every wikilink uses the documented `[[target]]` or `[[target|alias]]` syntax. Fix violations before any write hits disk.
 
-6. **Create directories.** Run `mkdir -p <target>/raw <target>/notes <target>/wiki <target>/protocols <target>/scripts <target>/.claude` via Bash. Verify each directory exists before writing into it. `raw/` holds artifacts only, `notes/` holds model-authored commentary, `scripts/` holds the generated `evidence-lint.py`.
+6. **Create directories.** Run `mkdir -p <target>/raw <target>/notes <target>/wiki <target>/protocols <target>/scripts <target>/log <target>/.claude` via Bash. Verify each directory exists before writing into it. `raw/` holds artifacts only, `notes/` holds model-authored commentary, `scripts/` holds the generated `evidence-lint.py`.
 
 7. **Write files.** Use Write to create, in this order:
    - `<target>/CLAUDE.md` — the substituted schema.
@@ -235,7 +237,7 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 8. **Pin empty dirs.** Write `.gitkeep` to `<target>/raw/.gitkeep`, `<target>/notes/.gitkeep`, and `<target>/wiki/.gitkeep` so version control retains the empty directories.
 
-9. **Initialize logs and state.** Write `<target>/index.md` with a single starter heading (`# Index`) and an empty unordered list. Write `<target>/log.md` with one entry: `## [YYYY-MM-DD HH:MM] bootstrap | wiki initialized for <domain> | <one-line domain intent>`. Use the actual current timestamp; do not leave the placeholder. Write `<target>/STATE.md` from the skeleton in `protocol-session.md` — Objective is the domain intent, "What landed" is the bootstrap, "Next action" is the first move from the handoff message. A wiki whose first session has to invent `STATE.md` is a wiki whose first session does not have one.
+9. **Initialize logs and state.** Write `<target>/index.md` with a single starter heading (`# Index`) and an empty unordered list — it is regenerated from page frontmatter afterward, never appended to. Write `<target>/log.md` as the period index: a `# Log` heading and one line pointing at the current month, `- [YYYY-MM](log/YYYY-MM.md)`. Write `<target>/log/YYYY-MM.md` with the first entry: `## [YYYY-MM-DD HH:MM] bootstrap | wiki initialized for <domain> | <one-line domain intent>`. Use the actual current timestamp and month; do not leave the placeholders. The wiki starts rotated, so no session ever has to decide to rotate it. Write `<target>/STATE.md` from the skeleton in `protocol-session.md` — Objective is the domain intent, "What landed" is the bootstrap, "Next action" is the first move from the handoff message. A wiki whose first session has to invent `STATE.md` is a wiki whose first session does not have one.
 
 10. **Human README.** Write `<target>/README.md` for a human visitor (not for the LLM). Three short paragraphs: what this wiki is, who it is for, how to use it (point to `CLAUDE.md` for the LLM-facing schema and to `protocols/` for the workflow definitions).
 

@@ -105,7 +105,7 @@ The failure mode is not refusing expensive work. It is narrating a reason the wo
 
 Writing one means stop — not soften it and continue. Then do exactly one of two things: **complete the step**, or **ask the user for the scope reduction and wait for the answer**. A reduction the user grants is fine. One you grant yourself is the failure this rule exists for. There is no third option, and "I'll flag it and move on" is the third option in disguise.
 
-`scripts/evidence-lint.py` greps for these phrases in `wiki/` pages and in the append-only files. A rationalization that gets past a human in the moment is refused at write time in a page, and fails the next lint in `log.md`.
+`scripts/evidence-lint.py` greps for these phrases in `wiki/` pages and in the append-only files. A rationalization that gets past a human in the moment is refused at write time in a page, and fails the next lint in the log.
 
 ## Directory contract
 `raw/` is defined by **provenance, not location**. "I wrote a curated note" and "I downloaded the paper" must produce different directories.
@@ -114,8 +114,9 @@ Writing one means stop — not soften it and continue. Then do exactly one of tw
 - `notes/` — model-authored commentary: summaries, extractions, syntheses, framings, "curated notes", plus the reports and audit records under `notes/lint/`, `notes/audits/` and `notes/verify/`. **Never citable.** A `notes/` path may not appear in a `sources:` field, and no citation chain may terminate there.
 - `wiki/` — LLM-authored encyclopedia pages, organized by category
 - `scripts/` — `evidence-lint.py`, invoked by `protocols/lint.md`
-- `index.md` — current page catalog
-- `log.md` — append-only history of operations
+- `index.md` — the page catalog, **regenerated from page frontmatter, never appended to**. If a fact exists only in `index.md`, it is already lost.
+- `log.md` — the index of log periods, one line per period and nothing else.
+- `log/YYYY-MM.md` — the history itself, one file per calendar month. Operations append to the current month's file; the path is a function of today's date, so there is no threshold to watch and no rotation to remember. A month that has no file yet gets one, plus its line in `log.md`.
 - `STATE.md` — the handoff to the next session: **bounded, overwritten, ≤150 lines**, rewritten at every session close per [protocols/session.md](protocols/session.md). Durable knowledge lives in this directory; never persist wiki state to a store outside it.
 
 ## Page-type taxonomy
@@ -140,12 +141,13 @@ For any operation, read the matching protocol file in full before acting:
 - Use `[[wikilinks]]` for cross-references between wiki pages.
 - Sources cited inline as `[[raw/<filename>]]` — full path, never a basename guess. `[[notes/…]]` may be linked for framing but never cited as fact.
 - Backlinks are the responsibility of every page that references another. Lint catches asymmetries.
+- **Link to pages, never to `#anchors`.** An anchor pins the link to a heading that a later split moves. Splitting one field page meant `sed` surgery across 25 stale anchor links, and ~950 lines were abandoned as too dangerous to move.
 
 ## Growth posture
 {{GROWTH_POSTURE}}
 
 ## Append on every operation
-After ingest/grow/lint/query-that-produced-a-page, append a single line to `log.md`:
+After ingest/grow/lint/query-that-produced-a-page, append a single line to `log/YYYY-MM.md` for the current month — not to `log.md`, which only lists the periods:
 
 ```
 ## [YYYY-MM-DD HH:MM] <op> | <title> | <one-line summary>

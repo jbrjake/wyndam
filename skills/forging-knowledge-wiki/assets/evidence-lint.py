@@ -20,8 +20,9 @@ Checks, by the precondition each one enforces:
   P3  every line locus resolves inside that text layer
   P6  a page making a negative or closing claim carries "## Search declared"
   --  no NEEDS-FETCH / NEEDS-ARTIFACT marker survives in a shipped page
-  --  no unilateral scope reduction, in a page or in log.md  (tripwire)
+  --  no unilateral scope reduction, in a page or in the log  (tripwire)
   --  size ceilings, blocking, in every posture — including STATE.md's 150 lines
+  --  log.md holds periods, not entries; entries live in log/YYYY-MM.md
   --  every notes/verify/*.verify.md names a real page and the commit it read
       it at; a page that moved since is a STALE-VERIFICATION  (truth-audit.md)
 """
@@ -68,6 +69,9 @@ RATIONALIZATION_RE = re.compile(
 # statement of the rule on every run.
 RATIONALIZATION_FILES = ("log.md", "frontiers.md", "STATE.md")
 SHORT_HASH = 7
+# `log.md` is the period index; the entries live in log/YYYY-MM.md. An entry
+# found in the index is the wiki appending where it should be listing.
+LOG_ENTRY_RE = re.compile(r"^##\s*\[\d{4}-\d{2}-\d{2}")
 
 
 class Report:
@@ -166,6 +170,13 @@ def read(p):
     return _CACHE[p]
 
 
+def log_periods(root):
+    """`log/YYYY-MM.md` — where the entries live once the log rotates. The size
+    ceiling and the tripwire both follow them here: a rotation that moved the
+    entries out from under either check would be a blind spot, not a fix."""
+    return sorted(p.relative_to(root) for p in (root / "log").glob("*.md"))
+
+
 def check_sizes(root, rep):
     for page in sorted((root / "wiki").rglob("*.md")):
         n = len(read(page).splitlines())
@@ -177,7 +188,7 @@ def check_sizes(root, rep):
         elif n >= PAGE_WARN_LINES:
             rep.warn(rel, "%d lines, approaching the %d ceiling"
                      % (n, PAGE_ERROR_LINES))
-    for name in ROOT_FILES:
+    for name in list(ROOT_FILES) + log_periods(root):
         f = root / name
         if not f.is_file():
             continue
@@ -220,12 +231,12 @@ def rationalization_msg(phrase):
 
 
 def check_rationalization(root, rep):
-    """`log.md` is where the tell actually lands — the model narrates the skip
+    """The log is where the tell actually lands — the model narrates the skip
     in the operation log rather than in a page. check_page covers `wiki/`, so
     the PreToolUse gate declines the write; this covers the append-only files
     no gate watches, plus `STATE.md`: a skip rationalized into the handoff is
     read as settled by every session after it."""
-    for name in RATIONALIZATION_FILES:
+    for name in list(RATIONALIZATION_FILES) + log_periods(root):
         f = root / name
         if not f.is_file():
             continue
@@ -233,6 +244,23 @@ def check_rationalization(root, rep):
             for phrase in dict.fromkeys(m.group(0).lower()
                                         for m in RATIONALIZATION_RE.finditer(line)):
                 rep.error("%s:%d" % (name, line_no), rationalization_msg(phrase))
+
+
+def check_log_rotation(root, rep):
+    """The log rotates by period, not by threshold: entries append to
+    `log/YYYY-MM.md`, whose path is a function of the date, and `log.md` holds
+    one line per period. Nothing has to notice a ceiling — which is the point,
+    because in the field nothing did, and a log specified as one line per
+    operation reached 1.8 MB."""
+    f = root / "log.md"
+    if not f.is_file():
+        return
+    n = sum(1 for line in read(f).splitlines() if LOG_ENTRY_RE.match(line))
+    if n:
+        rep.warn("log.md", "%d operation entr%s in the period index — entries "
+                           "append to `log/YYYY-MM.md`; `log.md` lists periods. "
+                           "Move each one into the period it is dated for"
+                 % (n, "y" if n == 1 else "ies"))
 
 
 def same_commit(a, b):
@@ -416,6 +444,7 @@ def main():
     rep = Report()
     check_sizes(root, rep)
     check_rationalization(root, rep)
+    check_log_rotation(root, rep)
     check_verifications(root, rep)
     if (root / "raw").is_dir():
         check_ungrounded_raw(root, rep)

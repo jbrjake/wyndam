@@ -60,7 +60,7 @@ Getting the bytes is part of this protocol, not a precondition of it. Work the l
 
 ## The 8-step ingest workflow
 
-1. **Run source-acceptance check.** Load `protocols/source-quality.md`. Run the two-pass acceptance checklist against the source. If REJECT, stop, log the rejection in `log.md` with reason, and DO NOT save to `raw/`. If ACCEPT-WITH-FLAG, save to `raw/` with the flag captured in frontmatter. The `raw/` filename convention is `YYYY-MM-DD_<slug>.<ext>` so chronological listing matches ingest order.
+1. **Run source-acceptance check.** Load `protocols/source-quality.md`. Run the two-pass acceptance checklist against the source. If REJECT, stop, log the rejection in `log/YYYY-MM.md` with reason, and DO NOT save to `raw/`. If ACCEPT-WITH-FLAG, save to `raw/` with the flag captured in frontmatter. The `raw/` filename convention is `YYYY-MM-DD_<slug>.<ext>` so chronological listing matches ingest order.
    **`raw/` takes artifacts only** — the fetched bytes as fetched, plus deterministic tool extracts of them. Anything you compose *about* the source is a note: it goes to `notes/<slug>.md` and may never appear in a `sources:` field. **If you wrote it, it is not raw.**
 2. **Read source completely.** Don't skim. Note the actual claims, the supporting evidence, and the citation chains. If the source cites a paper that contradicts an existing wiki page, flag the citation now — step 7 will need it.
 3. **Identify affected wiki pages.** Grep `index.md` for related concepts and named entities. Compile a list of pages this source touches or contradicts. A "touch" means the source provides new evidence for, against, or alongside an existing claim. Pages with no overlap go on a separate "new-page candidates" list.
@@ -68,7 +68,7 @@ Getting the bytes is part of this protocol, not a precondition of it. Work the l
 5. **Write or update the summary page in `wiki/<category>/`.** New source → new summary page. Existing source addressed elsewhere → update existing page. Use the page-type-appropriate frontmatter from `protocols/page-types.md`. Every page gets at minimum: `title`, `type`, `sources: [[raw/<filename>]]`, `created`, `updated`. `sources:` may name only files under `raw/` — a `notes/` entry is a lint Error, not a warning. Updates bump `updated` and append to `sources` rather than overwriting.
 6. **Update `index.md`.** Add the new page entry under the right category with a one-line summary. If the page is an update rather than a new entry, refresh the one-line summary in place — outdated summaries are a common silent-rot vector.
 7. **Update affected concept pages and add backlinks.** Every linker-to is responsible for the backlink — when wiki/A.md adds `[[B]]`, also edit wiki/B.md to include `[[A]]` in see-also. Contradictions get an explicit `## Disputed by` section on the page being contradicted, citing the new source; do not silently overwrite the older claim.
-8. **Append to `log.md`.** Single line: `## [YYYY-MM-DD HH:MM] ingest | <title> | <one-line summary>`. The one-line summary is the same text you wrote into `index.md` at step 6 — copy it, do not re-summarize.
+8. **Append to the current log period** — `log/YYYY-MM.md` for this month, never `log.md`, which only lists the periods. Single line: `## [YYYY-MM-DD HH:MM] ingest | <title> | <one-line summary>`. The one-line summary is the same text you wrote into `index.md` at step 6 — copy it, do not re-summarize.
 
 ## Provenance sidecars
 
@@ -104,14 +104,14 @@ The three modes the skill supports:
 
 - **pause-per-ingest:** confirm with user at step 4 of every ingest. Highest interruption cost, highest user control. Use when ingests are rare and consequential, or when the user is still calibrating the wiki's voice.
 - **batch-of-N (default N=5):** proceed autonomously through 5 ingests, then surface a batch summary for review before continuing. The batch summary names every page touched, every backlink added, and any sources flagged at step 1. Use as the default for healthy mid-life wikis.
-- **autonomous:** proceed without confirmation; lint catches issues retroactively. Step 4 still produces an internal takeaway list (logged to `log.md`) so the trail is auditable, but no user prompt is issued. Use when the user explicitly opts in and lint cadence is high.
+- **autonomous:** proceed without confirmation; lint catches issues retroactively. Step 4 still produces an internal takeaway list (logged to `log/YYYY-MM.md`) so the trail is auditable, but no user prompt is issued. Use when the user explicitly opts in and lint cadence is high.
 
 If the configured value here is `batch-of-N` with a concrete N (e.g. `batch-of-3`), use that N. Otherwise default to 5.
 
 ## Failure handling
 
-- **REJECT logging.** Append a line to `log.md` with format `## [YYYY-MM-DD HH:MM] reject | <source> | <reason>`. Do not write to `raw/`. The rejected source can be re-submitted later if the reason was situational (e.g. paywall, broken PDF) rather than substantive.
-- **Partial ingest recovery.** If step 5, 6, or 7 fails mid-way (write error, user interrupt, model context exhaustion), log the partial state in `log.md` with format `## [YYYY-MM-DD HH:MM] ingest-partial | <title> | failed at step <N> | <state>`. On the next ingest, re-check whether prior partial work needs cleanup before starting the new one. Never leave `index.md` and `wiki/` out of sync silently — a page in `wiki/` without an `index.md` entry, or vice versa, must be reconciled before the next ingest proceeds.
+- **REJECT logging.** Append a line to `log/YYYY-MM.md` with format `## [YYYY-MM-DD HH:MM] reject | <source> | <reason>`. Do not write to `raw/`. The rejected source can be re-submitted later if the reason was situational (e.g. paywall, broken PDF) rather than substantive.
+- **Partial ingest recovery.** If step 5, 6, or 7 fails mid-way (write error, user interrupt, model context exhaustion), log the partial state in `log/YYYY-MM.md` with format `## [YYYY-MM-DD HH:MM] ingest-partial | <title> | failed at step <N> | <state>`. On the next ingest, re-check whether prior partial work needs cleanup before starting the new one. Never leave `index.md` and `wiki/` out of sync silently — a page in `wiki/` without an `index.md` entry, or vice versa, must be reconciled before the next ingest proceeds.
 - **Source-quality protocol mismatch.** If `protocols/source-quality.md` itself is missing or unreadable, refuse the ingest and surface the error to the user. Do not fall back to an inline approximation of the acceptance checklist; the protocol file is the canonical source. The fix is to restore or regenerate `protocols/source-quality.md`, then retry.
 
 ## Worked example: step 4 takeaway list
@@ -135,4 +135,4 @@ If the user says yes, proceed to step 5. If the user pushes back on a specific t
 
 ## Notes for future maintainers
 
-The 8-step count is load-bearing. Task 9 (lint protocol) inspects `log.md` lines and assumes ingest produces exactly the artifacts steps 5-8 describe (a wiki page, an `index.md` entry, backlinks on touched pages, a log line). Adding or removing a step here means updating the lint protocol's expectations. Reordering steps 1-3 is also dangerous: the source-acceptance gate must precede the read so that rejected sources do not consume model context.
+The 8-step count is load-bearing. Task 9 (lint protocol) inspects log lines and assumes ingest produces exactly the artifacts steps 5-8 describe (a wiki page, an `index.md` entry, backlinks on touched pages, a log line). Adding or removing a step here means updating the lint protocol's expectations. Reordering steps 1-3 is also dangerous: the source-acceptance gate must precede the read so that rejected sources do not consume model context.

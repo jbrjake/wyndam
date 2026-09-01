@@ -115,7 +115,7 @@ The batch report is a file — `notes/audits/<batch>.md` — not a sentence in t
 - **Warnings** — load-bearing tier-3 claims, pages with no primary sources, out-of-competence citations, indie re-evaluations.
 - **Notes** — everything checked and clean, named page by page. This is the section that proves the batch ran.
 
-Append one line to `log.md`: `## [YYYY-MM-DD HH:MM] truth-audit | batch <name> | <n> pages, <e> errors, <w> warnings`. Then surface the Errors to the user and stop. Do not fix, and do not roll into a grow run.
+Append one line to the current log period (`log/YYYY-MM.md`): `## [YYYY-MM-DD HH:MM] truth-audit | batch <name> | <n> pages, <e> errors, <w> warnings`. Then surface the Errors to the user and stop. Do not fix, and do not roll into a grow run.
 
 ## Worked example: one batch
 

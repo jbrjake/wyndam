@@ -65,15 +65,16 @@ Enforced by the script; the numbers are stated here so a human can see them. Run
 | Target | Warning | Error |
 | --- | --- | --- |
 | page in `wiki/` | 400 lines | **Error at 600** — blocks the next cohort; propose a split along existing H2s |
-| root file (`index.md`, `log.md`, `frontiers.md`, `CLAUDE.md`, `STATE.md`) | 50 KB | 100 KB |
+| root file (`index.md`, `log.md`, `frontiers.md`, `CLAUDE.md`, `STATE.md`) and each `log/YYYY-MM.md` | 50 KB | 100 KB |
 | `STATE.md` line count | — | **Error above 150 lines** — it is overwritten, not appended to; cut it rather than rotate it |
 
 Target page length is 150 lines. Two structural rules travel with the ceilings, because they are what keep the numbers reachable:
 
 - **`index.md` is regenerated from page frontmatter, never appended to.** If a fact exists only in `index.md`, it is already lost.
 - **Cross-page links point at pages, never at `#anchors`.** Anchors turn a later split into `sed` surgery across every inbound link.
+- **The log rotates by period, not by threshold.** Entries append to `log/YYYY-MM.md`; `log.md` holds one line per period and nothing else. The path is a function of the date, so no session has to notice a ceiling. An operation entry found in `log.md` is a Warning — move it to the period file it is dated for.
 
-Every append-only artifact drifts the same direction, and the violation is always *more*: measured in the field, a `log.md` specified as one line per operation reached 1.8 MB, and a `CLAUDE.md` loaded into every session reached 49 KB.
+Every append-only artifact drifts the same direction, and the violation is always *more*: measured in the field, a `log.md` specified as one line per operation reached 1.8 MB, and a `CLAUDE.md` loaded into every session reached 49 KB. A ceiling on that file would not have helped, because nothing was watching it; a path that changes every month needs no watching.
 
 ## What lint finds
 
@@ -127,7 +128,7 @@ Vocabulary drift toward canonical terms (the simple kind, not propaganda framing
 - `wiki/concepts/channeling.md` — cites a 2020 paper; raw/ has no newer source yet, but the field has moved. No action needed; revisit at next ingest.
 ```
 
-Each finding cites: `file:section`, what's wrong, suggested fix when not obvious. Paste `scripts/evidence-lint.py`'s own output into the file verbatim; it already emits these three headers, empty ones included. Then append one line to `log.md`: `## [YYYY-MM-DD HH:MM] lint | <n> errors, <w> warnings | notes/lint/<file>`. The log line points at the report; it does not replace it.
+Each finding cites: `file:section`, what's wrong, suggested fix when not obvious. Paste `scripts/evidence-lint.py`'s own output into the file verbatim; it already emits these three headers, empty ones included. Then append one line to the current log period (`log/YYYY-MM.md`): `## [YYYY-MM-DD HH:MM] lint | <n> errors, <w> warnings | notes/lint/<file>`. The log line points at the report; it does not replace it.
 
 ## Auto-fix vs flag-for-human
 
