@@ -119,7 +119,7 @@ In plain English: the allowlist names sources this wiki actively prefers; the de
 
 ## How to use this protocol
 
-`protocols/ingest.md` step 1 and `protocols/grow.md` step 3 both invoke this protocol on every candidate source. The acceptance check is non-optional. If a source fails the check, log the rejection in `log.md` with format `## [YYYY-MM-DD HH:MM] reject | <source> | <reason>` and do NOT save the source to `raw/`. ACCEPT-WITH-FLAG sources are saved to `raw/` with the flag captured in frontmatter so downstream lint can re-evaluate.
+`protocols/ingest.md` step 1 and `protocols/grow.md` step 3 both invoke this protocol on every candidate source. The acceptance check is non-optional. If a source fails the check, log the rejection in the current log period (`log/YYYY-MM.md`) with format `## [YYYY-MM-DD HH:MM] reject | <source> | <reason>` and do NOT save the source to `raw/`. ACCEPT-WITH-FLAG sources are saved to `raw/` with the flag captured in frontmatter so downstream lint can re-evaluate.
 
 For categories not covered by the catalogs injected above, fall back to the master playbook at `references/source-discrimination.md` in the wyndam plugin. The master is read-only from this wiki's perspective; revisions to the per-wiki policy are made here, in `protocols/source-quality.md`, not upstream.
 ~~~~

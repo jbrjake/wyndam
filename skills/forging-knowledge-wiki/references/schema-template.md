@@ -119,6 +119,8 @@ Writing one means stop — not soften it and continue. Then do exactly one of tw
 - `index.md` — the page catalog, **regenerated from page frontmatter, never appended to**. If a fact exists only in `index.md`, it is already lost.
 - `log.md` — the index of log periods, one line per period and nothing else.
 - `log/YYYY-MM.md` — the history itself, one file per calendar month. Operations append to the current month's file; the path is a function of today's date, so there is no threshold to watch and no rotation to remember. A month that has no file yet gets one, plus its line in `log.md`.
+- `frontiers.md` — the open queue: `BLOCKED` sources, `NEEDS-ARTIFACT` entries, and (if this wiki opted in) next-topics from grow. Appended to, never rewritten.
+- `lint-queue.md` — what a query surfaced and declined to resolve inline, for the next lint run to pick up.
 - `STATE.md` — the handoff to the next session: **bounded, overwritten, ≤150 lines**, rewritten at every session close per [protocols/session.md](protocols/session.md). Durable knowledge lives in this directory; never persist wiki state to a store outside it.
 
 ## Page-type taxonomy

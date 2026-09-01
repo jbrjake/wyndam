@@ -192,9 +192,9 @@ If the user picks "Batch of N", offer to override the default 5: "Want a differe
 **`AskUserQuestion` options (2).**
 
 - "Yes (queue suggestions in frontiers.md)."
-- "No (suggestions appear in log.md only)."
+- "No (suggestions appear in the log period only)."
 
-If yes, the schema template includes a `frontiers.md` stub at the wiki root and the grow protocol references it. If no, omit the stub.
+The answer governs the grow protocol's queueing, not the file: `frontiers.md` is created at bootstrap either way, because `protocols/ingest.md` records `BLOCKED` sources in it and `protocols/evidence.md` queues `NEEDS-ARTIFACT` there no matter what was answered here. A "no" means grow leaves next-topics in the log period instead; the file still exists, holding the evidence-path entries alone.
 
 ## Confirmation summary
 
@@ -226,7 +226,7 @@ If the user replies "edit step N", re-run that step's question bank section in i
 
 What to do if the user refuses to answer a step.
 
-- **Skip with default (note in log).** Steps 5b (allowlist), 5c (denylist), 5e (epistemic flags), 5g (seed sources — the default is an empty `raw/`, stated plainly at handoff), 5h (supersession), 9 (vocabulary anchors), and the optional frontiers question all have sensible defaults. Apply the default, record `step <N>: skipped, default applied` in the wiki's `log.md` under the bootstrap entry, and continue.
+- **Skip with default (note in log).** Steps 5b (allowlist), 5c (denylist), 5e (epistemic flags), 5g (seed sources — the default is an empty `raw/`, stated plainly at handoff), 5h (supersession), 9 (vocabulary anchors), and the optional frontiers question all have sensible defaults. Apply the default, record `step <N>: skipped, default applied` in the wiki's current log period (`log/YYYY-MM.md`) under the bootstrap entry, and continue.
 - **Defer (revisit at end).** The user wants to skip and come back. Mark the step as `PENDING` in the running answer set, continue to the next step, and re-prompt for any PENDING steps after step 10 but before the confirmation summary. If still PENDING after the second pass, treat as an explicit skip-with-default for the optional steps and as a re-prompt-with-clarification for required steps.
 - **Abort with no writes.** The user wants to stop entirely. Exit cleanly without touching the target directory: do not create files, do not modify existing files, do not write a partial log. Print a one-line confirmation: "Aborted. No files were written to <target dir>."
 - **Required fields cannot be skipped.** Step 3 (domain), step 7 (scope), and step 8 (voice) are required — the rest of the generation pipeline cannot produce coherent output without them. If the user tries to skip any of these, re-prompt with an explanation: "I need this to generate the wiki. <one-line reason>. Want to answer, defer, or abort?" Loop until you get a value, a defer, or an abort.

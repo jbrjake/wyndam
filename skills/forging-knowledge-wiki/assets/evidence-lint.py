@@ -29,6 +29,7 @@ Checks, by the precondition each one enforces:
   --  raw/ has not gained artifacts since wiki/ last gained a page (accretion)
   --  the CLAUDE.md vocabulary table is still a lint baseline: 20 rows fires
       the consolidation trigger, and a row is earned at 3 pages
+  --  every coordination file the protocols write into exists  (bootstrap)
   --  every notes/verify/*.verify.md names a real page and the commit it read
       it at; a page that moved since is a STALE-VERIFICATION  (truth-audit.md)
 """
@@ -245,6 +246,42 @@ def check_ungrounded_raw(root, rep):
         else:
             rep.error(rel, "UNGROUNDED: no non-.md sibling artifact. If you "
                            "wrote it, it is not raw")
+
+
+BOOTSTRAP_PATHS = {
+    "index.md": "protocols/session.md regenerates it from page frontmatter",
+    "log.md": "the period index protocols/session.md and lint.md read",
+    "STATE.md": "protocols/session.md rewrites it at every close",
+    "frontiers.md": "protocols/ingest.md records BLOCKED sources in it and "
+                    "protocols/evidence.md queues NEEDS-ARTIFACT there",
+    "lint-queue.md": "protocols/query.md appends query-surfaced findings to it",
+    "notes/lint": "protocols/lint.md files a report here every run",
+    "notes/audits": "protocols/truth-audit.md files its batch report here",
+    "notes/verify": "protocols/truth-audit.md files one record per audited page",
+}
+
+
+def check_bootstrap(root, rep):
+    """The coordination files the protocols write into, present from the start.
+
+    "Create it if missing" is how a file comes never to exist: the branch is
+    taken only by a session that got far enough to need it, and every session
+    before that one leaves no trace of the gap. `protocols/query.md` promised
+    to append to `lint-queue.md` that way; across 3,154 field files it was
+    never created once, and nothing ever noticed it was not there.
+
+    A Warning, not an Error: the wiki is not wrong, only unfurnished, and the
+    fix is a `touch`. Silent unless `protocols/` is present, which is what says
+    this tree is a generated wiki rather than a directory with a CLAUDE.md in
+    it.
+    """
+    if not (root / "protocols").is_dir():
+        return
+    for rel, why in sorted(BOOTSTRAP_PATHS.items()):
+        if not (root / rel).exists():
+            rep.warn(rel, "missing — %s. Bootstrap creates it: a file created "
+                          "on first write is a file that stays absent until "
+                          "something needs it, and then silently" % why)
 
 
 def check_raw_names(root, rep):
@@ -654,6 +691,7 @@ def main():
     check_rationalization(root, rep)
     check_log_rotation(root, rep)
     check_growth_ratio(root, rep)
+    check_bootstrap(root, rep)
     check_vocabulary(root, rep)
     check_verifications(root, rep)
     if (root / "raw").is_dir():

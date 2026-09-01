@@ -125,7 +125,7 @@ The session names the batch first: the two stale pages plus the three oldest pag
 
 For each page it takes `git log -1 --format=%H`, reads the page end to end, then reads every artifact in `sources:` end to end. Four pages pass all seven checks. The fifth, `wiki/people/jane-doe.md`, declares `source-tier: 1` and cites a press release — check 3 fails, and check 4 then finds the press release is what a second page's claim ultimately rests on.
 
-Five `.verify.md` records are written to `notes/verify/`, each stamped with the hash of the page it read. `notes/audits/2026-09-01-a.md` carries one Error (the mis-classified tier, with the laundering chain under it), no Warnings, and four Notes naming the clean pages. One line lands in `log.md`. The session surfaces the Error and closes per `protocols/session.md`.
+Five `.verify.md` records are written to `notes/verify/`, each stamped with the hash of the page it read. `notes/audits/2026-09-01-a.md` carries one Error (the mis-classified tier, with the laundering chain under it), no Warnings, and four Notes naming the clean pages. One line lands in the current log period. The session surfaces the Error and closes per `protocols/session.md`.
 
 It does not correct the tier. Correcting it is authorship, and the page will need an independent audit again afterward — which is why the fix belongs to a different session, and why that session's commit will make this record stale on purpose.
 ~~~~

@@ -153,7 +153,7 @@ Three options per interview file Step 10 (conservative, balanced, aggressive —
 
 ### Optional — Frontiers
 
-If the user opts in (per the interview file's Optional section), capture a short list of "open questions" or "known unknowns" the wiki should track. These get written to `frontiers.md` at the wiki root. If the user declines, skip cleanly — do not generate the file.
+If the user opts in (per the interview file's Optional section), capture a short list of "open questions" or "known unknowns" the wiki should track. These get written to `frontiers.md` at the wiki root. If the user declines, capture nothing and leave the queue empty — but the file is still generated, because the evidence protocols record `BLOCKED` sources and `NEEDS-ARTIFACT` entries there whatever the user answered here.
 
 ### Worked example — what a single run looks like
 
@@ -175,8 +175,9 @@ espresso-extraction/
 ├── CLAUDE.md
 ├── README.md
 ├── STATE.md         # the handoff — bounded, overwritten, never appended to
-├── frontiers.md
+├── frontiers.md    # BLOCKED sources and NEEDS-ARTIFACT queue — always present
 ├── index.md
+├── lint-queue.md   # what a query surfaced and would not resolve inline
 ├── log.md          # the period index — one line per month, never entries
 ├── log/
 │   └── 2026-09.md  # the entries, one file per calendar month
@@ -191,7 +192,10 @@ espresso-extraction/
 │   ├── source-quality.md
 │   └── truth-audit.md
 ├── notes/            # model-authored commentary — never citable
-│   └── .gitkeep
+│   ├── .gitkeep
+│   ├── audits/       # truth-audit batch reports
+│   ├── lint/         # one lint report per run, including the clean ones
+│   └── verify/       # one .verify.md per audited page
 ├── raw/              # artifacts only — bytes from outside the model
 │   ├── .gitkeep
 │   ├── 2020-yield-trial.pdf          # the seed, fetched at step 11
@@ -227,21 +231,25 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 5. **Obsidian compliance check.** Load `references/obsidian-conventions.md`. Verify two things on the generated `CLAUDE.md` (and on every protocol file): the frontmatter matches the documented standard, and every wikilink uses the documented `[[target]]` or `[[target|alias]]` syntax. Fix violations before any write hits disk.
 
-6. **Create directories.** Run `mkdir -p <target>/raw <target>/notes <target>/wiki <target>/protocols <target>/scripts <target>/log <target>/.claude` via Bash. Verify each directory exists before writing into it. `raw/` holds artifacts only, `notes/` holds model-authored commentary, `scripts/` holds the generated `evidence-lint.py`.
+6. **Create directories.** Run `mkdir -p <target>/raw <target>/notes <target>/notes/lint <target>/notes/audits <target>/notes/verify <target>/wiki <target>/protocols <target>/scripts <target>/log <target>/.claude` via Bash. Verify each directory exists before writing into it. `raw/` holds artifacts only, `notes/` holds model-authored commentary, `scripts/` holds the generated `evidence-lint.py`. The three `notes/` subdirectories are where `protocols/lint.md` and `protocols/truth-audit.md` file their reports and audit records — made here rather than on first write, for the reason step 9 states.
 
 7. **Write files.** Use Write to create, in this order:
    - `<target>/CLAUDE.md` — the substituted schema.
    - `<target>/protocols/evidence.md`, `session.md`, `ingest.md`, `grow.md`, `lint.md`, `truth-audit.md`, `query.md`, `page-types.md`, `source-quality.md` — the substituted protocols.
-   - `<target>/frontiers.md` — only if the user opted in at the optional step.
+   - `<target>/frontiers.md` — always. The opt-in at the optional step governs whether *grow* queues next-topics here; it does not govern the file, because `protocols/ingest.md` records `BLOCKED` sources in it and `protocols/evidence.md` queues `NEEDS-ARTIFACT` there on every run. Header only when the user declined the queue: `# Frontiers — <domain>`.
 
    - `<target>/scripts/evidence-lint.py` and `<target>/scripts/evidence-gate.py` — copied **verbatim** from `assets/`. No substitution: they are domain-agnostic and must stay byte-identical across wikis so a fix reaches every one of them.
    - `<target>/.claude/settings.json` — registers `evidence-gate.py` as a `PreToolUse` hook on `Write|Edit`, per the header comment in that file.
 
    If any Write fails, stop and surface the failure. Do not partial-bootstrap.
 
-8. **Pin empty dirs.** Write `.gitkeep` to `<target>/raw/.gitkeep`, `<target>/notes/.gitkeep`, and `<target>/wiki/.gitkeep` so version control retains the empty directories.
+8. **Pin empty dirs.** Write `.gitkeep` to `<target>/raw/.gitkeep`, `<target>/notes/.gitkeep`, `<target>/notes/lint/.gitkeep`, `<target>/notes/audits/.gitkeep`, `<target>/notes/verify/.gitkeep`, and `<target>/wiki/.gitkeep` so version control retains the empty directories. A directory git does not carry is a directory the next clone does not have, which is the same absence step 9 is about.
 
 9. **Initialize logs and state.** Write `<target>/index.md` with a single starter heading (`# Index`) and an empty unordered list — it is regenerated from page frontmatter afterward, never appended to. Write `<target>/log.md` as the period index: a `# Log` heading and one line pointing at the current month, `- [YYYY-MM](log/YYYY-MM.md)`. Write `<target>/log/YYYY-MM.md` with the first entry: `## [YYYY-MM-DD HH:MM] bootstrap | wiki initialized for <domain> | <one-line domain intent>`. Use the actual current timestamp and month; do not leave the placeholders. The wiki starts rotated, so no session ever has to decide to rotate it. Write `<target>/STATE.md` from the skeleton in `protocol-session.md` — Objective is the domain intent, "What landed" is the bootstrap, "Next action" is the first move from the handoff message. A wiki whose first session has to invent `STATE.md` is a wiki whose first session does not have one.
+
+   Write `<target>/lint-queue.md` with a `# Lint queue — <domain>` heading and nothing else. `protocols/query.md` appends a line here whenever a question surfaces a contradiction it will not resolve inline.
+
+   **Every file a protocol writes into is created here, empty, rather than on first write.** "Create it if missing" is how a file comes never to exist: the branch is taken only by a session that got far enough to need it, and every session before that leaves no trace of the gap. `lint-queue.md` was promised that way and was never created once across 3,154 field files, with nothing noticing. `scripts/evidence-lint.py` warns for each of these paths that is absent, so a bootstrap that skips one is caught by the wiki's first lint rather than by the session that finally needed the file.
 
 10. **Human README.** Write `<target>/README.md` for a human visitor (not for the LLM). Three short paragraphs: what this wiki is, who it is for, how to use it (point to `CLAUDE.md` for the LLM-facing schema and to `protocols/` for the workflow definitions).
 
@@ -310,7 +318,7 @@ These behaviors fail the skill even when the rules above are technically followe
 | --- | --- |
 | Target dir collision (`CLAUDE.md` already present) | Refuse the run. Show the user the path of the existing `CLAUDE.md` and require an explicit `--force`-style confirmation phrase at step 2 before any write proceeds. Do not soften the prompt. |
 | Empty domain answer at step 3 | Re-prompt with a concrete clarification example drawn from the page-type-packs trigger list. Do not infer a domain from `$ARGUMENTS` alone. |
-| No internet during step 4 (preview research) | Skip the auto-suggest preview entirely. Present the full pack list to the user and offer the free-form taxonomy option. Note in `log.md` that the preview was skipped. |
+| No internet during step 4 (preview research) | Skip the auto-suggest preview entirely. Present the full pack list to the user and offer the free-form taxonomy option. Note in the wiki's current log period (`log/YYYY-MM.md`) that the preview was skipped. |
 | WebSearch unavailable during a later grow run (handled by generated wiki) | The generated `protocols/grow.md` instructs the wiki to fall back to anchored / augment-only modes — never fabricate. This is a property of the generated wiki, not this skill, but verify the fallback language is intact in `protocol-grow.md` before writing it. |
 | Malformed page-type pack from user customization | Validate the structure (each entry needs a name, a one-line description, and at least one trigger phrase). Re-ask the step if invalid. Do not "fix" the user's input silently. |
 | Reference file missing or unreadable | Refuse to proceed. Surface exactly which file is missing, suggest re-installing the plugin, and offer to abort the run. Never substitute a missing reference with an invented one. |

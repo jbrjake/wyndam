@@ -370,6 +370,53 @@ grep -qF "CLAUDE.md" <<<"$out" \
   && bad "a CLAUDE.md with no vocabulary section was flagged" \
   || ok "a CLAUDE.md with no vocabulary section is not this check's business"
 
+# -------------------------------------------- the coordination files
+#
+# Every file a protocol writes into exists from bootstrap. `protocols/query.md`
+# promised to create `lint-queue.md` on first write; across 3,154 field files
+# it was never created once and nothing noticed. The check keys on protocols/
+# being present, which is what distinguishes a generated wiki from a directory
+# that happens to have a CLAUDE.md — so the roots above, and the shared
+# fixture, stay outside it.
+
+BOOT="$TMP/boot-root"
+mkdir -p "$BOOT/protocols" "$BOOT/wiki"
+printf -- '# Fixture\n' >"$BOOT/CLAUDE.md"
+printf -- '# Query protocol\n' >"$BOOT/protocols/query.md"
+
+out="$(python3 "$LINT" --root "$BOOT" 2>&1)"
+code=$?
+expect "bootstrap: lint-queue.md" \
+       "\`lint-queue.md\` — missing — protocols/query.md appends"
+expect "bootstrap: notes/verify" \
+       "\`notes/verify\` — missing — protocols/truth-audit.md files one record"
+expect "bootstrap: frontiers.md is not optional" \
+       "\`frontiers.md\` — missing — protocols/ingest.md records BLOCKED"
+expect "bootstrap: names the reason, not just the file" \
+       "a file created on first write is a file that stays absent"
+[[ $code -eq 0 ]] && ok "an unfurnished wiki warns, it does not block" \
+                  || bad "bootstrap severity: want exit 0, got $code"
+
+mkdir -p "$BOOT/notes/lint" "$BOOT/notes/audits" "$BOOT/notes/verify"
+for f in index.md log.md STATE.md frontiers.md lint-queue.md; do
+  printf -- '# %s\n' "$f" >"$BOOT/$f"
+done
+out="$(python3 "$LINT" --root "$BOOT" 2>&1)"
+if grep -qF -- "missing —" <<<"$out"; then
+  bad "a furnished wiki still reported missing files:"; echo "$out" >&2
+else
+  ok "a furnished wiki reports nothing missing"
+fi
+
+# The same tree without protocols/ is not a generated wiki, and none of this
+# is its business.
+rm -rf "$BOOT/protocols" "$BOOT/index.md" "$BOOT/log.md" "$BOOT/STATE.md" \
+       "$BOOT/frontiers.md" "$BOOT/lint-queue.md" "$BOOT/notes"
+out="$(python3 "$LINT" --root "$BOOT" 2>&1)"
+grep -qF -- "missing —" <<<"$out" \
+  && bad "a directory with no protocols/ was checked for wiki furniture" \
+  || ok "no protocols/, no bootstrap check"
+
 # ---------------------------------------------------------------- the gate
 
 # The gate is what protects a wiki in practice: lint after the fact tells you a
