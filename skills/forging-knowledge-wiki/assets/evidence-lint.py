@@ -21,7 +21,7 @@ Checks, by the precondition each one enforces:
   P6  a page making a negative or closing claim carries "## Search declared"
   --  no NEEDS-FETCH / NEEDS-ARTIFACT marker survives in a shipped page
   --  no unilateral scope reduction, in a page or in log.md  (tripwire)
-  --  size ceilings, blocking, in every posture
+  --  size ceilings, blocking, in every posture — including STATE.md's 150 lines
 """
 
 import argparse
@@ -32,7 +32,10 @@ from pathlib import Path
 
 PAGE_WARN_LINES, PAGE_ERROR_LINES = 400, 600
 ROOT_WARN_BYTES, ROOT_ERROR_BYTES = 50_000, 100_000
-ROOT_FILES = ("index.md", "log.md", "frontiers.md", "CLAUDE.md")
+# STATE.md's spec is "at most 150 lines", so 151 is the first failure — hence
+# the strict comparison, unlike the page ceilings which are stated as "Error at".
+STATE_ERROR_LINES = 150
+ROOT_FILES = ("index.md", "log.md", "frontiers.md", "CLAUDE.md", "STATE.md")
 TEXT_SUFFIXES = {".txt", ".md", ".html", ".htm", ".csv", ".json", ".xml"}
 MIN_QUOTE_LEN = 25
 QUOTE_RE = re.compile(r'"([^"\n]{%d,})"|“([^”\n]{%d,})”'
@@ -60,7 +63,7 @@ RATIONALIZATION_RE = re.compile(
 # Deliberately excludes CLAUDE.md, which carries the banned list itself under
 # "When you want to skip a step" — adding it here makes the rule flag its own
 # statement of the rule on every run.
-RATIONALIZATION_FILES = ("log.md", "frontiers.md")
+RATIONALIZATION_FILES = ("log.md", "frontiers.md", "STATE.md")
 
 
 class Report:
@@ -181,6 +184,14 @@ def check_sizes(root, rep):
         elif size >= ROOT_WARN_BYTES:
             rep.warn(name, "%d bytes, approaching the %d ceiling"
                      % (size, ROOT_ERROR_BYTES))
+    state = root / "STATE.md"
+    if state.is_file():
+        n = len(read(state).splitlines())
+        if n > STATE_ERROR_LINES:
+            rep.error("STATE.md",
+                      "%d lines, over the %d ceiling — STATE.md is overwritten, "
+                      "not appended to; cut what the next session will not read"
+                      % (n, STATE_ERROR_LINES))
 
 
 def check_ungrounded_raw(root, rep):
@@ -208,7 +219,8 @@ def check_rationalization(root, rep):
     """`log.md` is where the tell actually lands — the model narrates the skip
     in the operation log rather than in a page. check_page covers `wiki/`, so
     the PreToolUse gate declines the write; this covers the append-only files
-    no gate watches."""
+    no gate watches, plus `STATE.md`: a skip rationalized into the handoff is
+    read as settled by every session after it."""
     for name in RATIONALIZATION_FILES:
         f = root / name
         if not f.is_file():

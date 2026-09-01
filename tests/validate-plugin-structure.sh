@@ -6,7 +6,9 @@
 #
 # Requires: python3 with PyYAML (no yq dependency). Uses .venv/bin/python3 when
 # present; create it with: python3 -m venv .venv && .venv/bin/python3 -m pip install pyyaml
-# Keep the required_refs list in sync with docs/superpowers/plans/2026-05-13-knowledge-wiki-forge-skill.md.
+# Keep the required_refs list in sync with SKILL.md's "Reference files" table,
+# which is the live list. (The 2026-05-13 plan under docs/superpowers/ records
+# the original 12 and is history, not a spec — do not sync against it.)
 
 set -uo pipefail
 
@@ -113,6 +115,7 @@ required_refs=(
   "protocol-lint.md"
   "protocol-query.md"
   "protocol-page-types.md"
+  "protocol-session.md"
   "protocol-source-quality.md"
   "obsidian-conventions.md"
   "seed-research-techniques.md"

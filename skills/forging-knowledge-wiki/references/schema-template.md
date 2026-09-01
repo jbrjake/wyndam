@@ -116,6 +116,7 @@ Writing one means stop — not soften it and continue. Then do exactly one of tw
 - `scripts/` — `evidence-lint.py`, invoked by `protocols/lint.md`
 - `index.md` — current page catalog
 - `log.md` — append-only history of operations
+- `STATE.md` — the handoff to the next session: **bounded, overwritten, ≤150 lines**, rewritten at every session close per [protocols/session.md](protocols/session.md). Durable knowledge lives in this directory; never persist wiki state to a store outside it.
 
 ## Page-type taxonomy
 {{PAGE_TYPE_TABLE}}
@@ -125,6 +126,7 @@ For any operation, read the matching protocol file in full before acting:
 
 | Trigger | Protocol |
 | --- | --- |
+| Session start and session end — before anything else, and again at the end | [protocols/session.md](protocols/session.md) |
 | Any write to `wiki/` — read first, every session | [protocols/evidence.md](protocols/evidence.md) |
 | New raw source arrived | [protocols/ingest.md](protocols/ingest.md) |
 | User asked a question | [protocols/query.md](protocols/query.md) |
@@ -159,7 +161,7 @@ After writing `<wiki>/CLAUDE.md`, verify before declaring success:
 
 - The H1 is `# <DomainName> Knowledge Wiki` with no leftover `{{DOMAIN_NAME}}`.
 - A grep for `{{` in the generated file returns zero matches.
-- The Operating protocols table has all seven rows in the same order as the template.
+- The Operating protocols table has all eight rows in the same order as the template, `protocols/session.md` first.
 - The Epistemic philosophy paragraph and the six-row Evidence contract table are byte-identical to the template's version — the contract is copied, never restated.
 - The HTML comment footer contains a real `YYYY-MM-DD` date, not the literal date marker.
 

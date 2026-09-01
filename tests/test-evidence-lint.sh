@@ -53,7 +53,7 @@ python3 "$TOOL" seal "$FIXTURE" "$DIRTY" || { echo "ERROR: seal failed" >&2; exi
 # failing fixture is added, add it here too or this half stops proving silence.
 python3 "$TOOL" seal "$FIXTURE" "$CLEAN" || { echo "ERROR: seal failed" >&2; exit 2; }
 rm -f "$CLEAN/wiki/dirty.md" "$CLEAN/wiki/oversize.md" "$CLEAN/wiki/warnsize.md" \
-      "$CLEAN/index.md" "$CLEAN/log.md" \
+      "$CLEAN/index.md" "$CLEAN/log.md" "$CLEAN/STATE.md" \
       "$CLEAN/raw/ungrounded.md" "$CLEAN/raw/prose-beside.md" \
       "$CLEAN/raw/no-sidecar.txt" "$CLEAN/raw/empty.txt" \
       "$CLEAN/raw/bytes-mismatch.txt" "$CLEAN/raw/bytes-mismatch.txt.prov.yml" \
@@ -111,6 +111,8 @@ expect "page line ceiling error"    "601 lines, over the 600 ceiling"
 expect "page line ceiling warning"  "401 lines, approaching the 600 ceiling"
 expect "root byte ceiling error"    "bytes, over the 100000 ceiling"
 expect "root byte ceiling warning"  "bytes, approaching the 100000 ceiling"
+expect "STATE.md line ceiling"      "151 lines, over the 150 ceiling"
+expect_re "tripwire in STATE.md"    '^- `STATE\.md:[0-9]+` — "no need to re-verify"'
 
 # The other half of the suite: the pages authored to be clean must not appear
 # anywhere in the output. A linter that flags everything passes every expect()
@@ -127,7 +129,7 @@ done
 # Exact counts. These are a golden number over a fixture this repo controls, so
 # a drift is a real signal: either a check changed, or the fixture grew and the
 # expected set was not updated with it. Update the numbers deliberately.
-want_errors=20
+want_errors=22
 want_warnings=3
 summary="$(tail -n 1 <<<"$out")"
 if [[ "$summary" == "$want_errors error(s), $want_warnings warning(s), 0 note(s)" ]]; then

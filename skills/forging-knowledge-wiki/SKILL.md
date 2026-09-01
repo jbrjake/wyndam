@@ -9,7 +9,7 @@ allowed-tools: Read Write Glob Grep Bash WebSearch
 
 ## What this skill does
 
-This skill scaffolds a Karpathy-style LLM knowledge wiki for one specific domain. You run a 10-question interview to lock down the domain, voice, scope, source policy, and growth posture, then generate a self-sufficient wiki tree at a target directory: a `CLAUDE.md` schema, seven protocol files under `protocols/`, `raw/` for artifacts and `notes/` for model-authored commentary, an empty `wiki/` for pages, plus `index.md`, `log.md`, and a human-facing `README.md`. The generated wiki maintains itself afterward via its own `CLAUDE.md` — this skill exits cleanly after handoff and does not loop. One run produces one wiki.
+This skill scaffolds a Karpathy-style LLM knowledge wiki for one specific domain. You run a 10-question interview to lock down the domain, voice, scope, source policy, and growth posture, then generate a self-sufficient wiki tree at a target directory: a `CLAUDE.md` schema, eight protocol files under `protocols/`, `raw/` for artifacts and `notes/` for model-authored commentary, an empty `wiki/` for pages, plus `STATE.md`, `index.md`, `log.md`, and a human-facing `README.md`. The generated wiki maintains itself afterward via its own `CLAUDE.md` — this skill exits cleanly after handoff and does not loop. One run produces one wiki.
 
 ## When to use it (and when NOT)
 
@@ -37,7 +37,7 @@ $ARGUMENTS → preflight → 10-step interview (AskUserQuestion + reference file
 
 Three properties hold throughout:
 
-- **Lazy reference loading.** The 13 reference files load only when their step needs them. Step 1 loads zero files. Step 4 loads page-type-packs and (optionally) seed-research-techniques. The full source-discrimination playbook only loads at step 5 and again at generation step 4. This keeps the working context tight.
+- **Lazy reference loading.** The 14 reference files load only when their step needs them. Step 1 loads zero files. Step 4 loads page-type-packs and (optionally) seed-research-techniques. The full source-discrimination playbook only loads at step 5 and again at generation step 4. This keeps the working context tight.
 - **No write before confirmation.** Nothing touches disk until generation step 1 (the confirmation summary) is acknowledged.
 - **No maintenance loop.** The skill exits the moment the handoff message prints. The wiki maintains itself afterward via its own `CLAUDE.md` and `protocols/`.
 
@@ -164,7 +164,7 @@ A concrete call to anchor the flow. The user runs `/forging-knowledge-wiki "espr
 - **Step 5.** Load source-discrimination. The pack→catalog map points at the food-and-craft catalogs. Surface them. Run sub-questions a–e; user names a few trusted publications and a roaster's blog.
 - **Steps 6–10.** Source posture: balanced. Scope: in = extraction physics, taste outcomes; out = espresso machine repair. Voice: technical-with-tasting-notes. Vocab: dose, yield, ratio, channeling, pre-infusion. Growth: balanced.
 - **Optional.** User adds two frontier questions about pressure profiling.
-- **Generation.** Confirmation summary echoes everything. User confirms. Schema, six protocols, source-quality assembly, Obsidian check, mkdir, writes, gitkeeps, index/log/README. Tree rendered. Handoff message points at `raw/` and the `grow this wiki on <topic>` invocation. Exit.
+- **Generation.** Confirmation summary echoes everything. User confirms. Schema, seven protocols, source-quality assembly, Obsidian check, mkdir, writes, gitkeeps, STATE/index/log/README. Tree rendered. Handoff message points at `raw/` and the `grow this wiki on <topic>` invocation. Exit.
 
 The resulting tree looks like:
 
@@ -172,6 +172,7 @@ The resulting tree looks like:
 espresso-extraction/
 ├── CLAUDE.md
 ├── README.md
+├── STATE.md         # the handoff — bounded, overwritten, never appended to
 ├── frontiers.md
 ├── index.md
 ├── log.md
@@ -182,6 +183,7 @@ espresso-extraction/
 │   ├── lint.md
 │   ├── page-types.md
 │   ├── query.md
+│   ├── session.md
 │   └── source-quality.md
 ├── notes/            # model-authored commentary — never citable
 │   └── .gitkeep
@@ -194,7 +196,7 @@ espresso-extraction/
     └── .gitkeep
 ```
 
-Total run: roughly 10 user turns, ~13 reference reads, one confirmation, then the writes.
+Total run: roughly 10 user turns, ~14 reference reads, one confirmation, then the writes.
 
 ## Generation phase (step 11)
 
@@ -204,7 +206,7 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 2. **Schema substitution.** Load `references/schema-template.md`. Substitute all 10 markers (`{{DOMAIN_NAME}}`, `{{DOMAIN_INTENT}}`, `{{SCOPE_IN}}`, `{{SCOPE_OUT}}`, `{{VOICE_PARAGRAPH}}`, `{{VOCAB_TABLE}}`, `{{SOURCE_POLICY_ANSWERS}}`, `{{PAGE_TYPE_TABLE}}`, `{{GROWTH_POSTURE}}`, `{{DATE}}`) using the captured answers. If any answer is missing, do not invent a value — return to the corresponding interview step and re-ask.
 
-3. **Protocol substitution.** Load each `references/protocol-*.md` template in turn: `protocol-evidence.md`, `protocol-ingest.md`, `protocol-grow.md`, `protocol-lint.md`, `protocol-query.md`, `protocol-page-types.md`. Each template ships its own substitution table at the top — follow that table exactly. `protocol-evidence.md` goes first: its six-precondition table is copied verbatim into the schema's Evidence contract section, and the other five protocols check against it. Do not reuse a marker across templates without checking that table.
+3. **Protocol substitution.** Load each `references/protocol-*.md` template in turn: `protocol-evidence.md`, `protocol-session.md`, `protocol-ingest.md`, `protocol-grow.md`, `protocol-lint.md`, `protocol-query.md`, `protocol-page-types.md`. Each template ships its own substitution table at the top — follow that table exactly. `protocol-evidence.md` goes first: its six-precondition table is copied verbatim into the schema's Evidence contract section, and the other six protocols check against it. Do not reuse a marker across templates without checking that table.
 
 4. **Source-quality protocol assembly.** `protocol-source-quality.md` is not a single template — it is a recipe. Follow it:
    - Load `references/source-discrimination.md`.
@@ -221,7 +223,7 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 7. **Write files.** Use Write to create, in this order:
    - `<target>/CLAUDE.md` — the substituted schema.
-   - `<target>/protocols/evidence.md`, `ingest.md`, `grow.md`, `lint.md`, `query.md`, `page-types.md`, `source-quality.md` — the substituted protocols.
+   - `<target>/protocols/evidence.md`, `session.md`, `ingest.md`, `grow.md`, `lint.md`, `query.md`, `page-types.md`, `source-quality.md` — the substituted protocols.
    - `<target>/frontiers.md` — only if the user opted in at the optional step.
 
    - `<target>/scripts/evidence-lint.py` and `<target>/scripts/evidence-gate.py` — copied **verbatim** from `assets/`. No substitution: they are domain-agnostic and must stay byte-identical across wikis so a fix reaches every one of them.
@@ -231,7 +233,7 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 8. **Pin empty dirs.** Write `.gitkeep` to `<target>/raw/.gitkeep`, `<target>/notes/.gitkeep`, and `<target>/wiki/.gitkeep` so version control retains the empty directories.
 
-9. **Initialize logs.** Write `<target>/index.md` with a single starter heading (`# Index`) and an empty unordered list. Write `<target>/log.md` with one entry: `## [YYYY-MM-DD HH:MM] bootstrap | wiki initialized for <domain> | <one-line domain intent>`. Use the actual current timestamp; do not leave the placeholder.
+9. **Initialize logs and state.** Write `<target>/index.md` with a single starter heading (`# Index`) and an empty unordered list. Write `<target>/log.md` with one entry: `## [YYYY-MM-DD HH:MM] bootstrap | wiki initialized for <domain> | <one-line domain intent>`. Use the actual current timestamp; do not leave the placeholder. Write `<target>/STATE.md` from the skeleton in `protocol-session.md` — Objective is the domain intent, "What landed" is the bootstrap, "Next action" is the first move from the handoff message. A wiki whose first session has to invent `STATE.md` is a wiki whose first session does not have one.
 
 10. **Human README.** Write `<target>/README.md` for a human visitor (not for the LLM). Three short paragraphs: what this wiki is, who it is for, how to use it (point to `CLAUDE.md` for the LLM-facing schema and to `protocols/` for the workflow definitions).
 
@@ -298,11 +300,12 @@ These behaviors fail the skill even when the rules above are technically followe
 
 ## Reference files (lazy-loaded)
 
-Progressive disclosure is the rule. Load each file only at the step that needs it; do not pre-load. The table below mirrors the file structure exactly — 13 files, no more, no less.
+Progressive disclosure is the rule. Load each file only at the step that needs it; do not pre-load. The table below mirrors the file structure exactly — 14 files, no more, no less.
 
 | File | Contains | Loaded when |
 | --- | --- | --- |
 | `references/protocol-evidence.md` | The six-precondition evidence contract every other protocol checks against, plus what is mechanically enforced and what is `[norm — not enforced]` | Generation step 3, first of the protocol templates |
+| `references/protocol-session.md` | Template for `<wiki>/protocols/session.md` — open ritual, `STATE.md`, crash marker, close ritual with the push and the no-state-outside-the-wiki rule | Generation step 3, immediately after `protocol-evidence.md` |
 | `references/domain-tuning-interview.md` | Question banks for all 10 interview steps, plus the optional frontiers prompt and the confirmation summary template | Throughout the interview, as each step needs precise question phrasing |
 | `references/page-type-packs.md` | 8 starter page-type taxonomies with trigger phrases and a tie-breaker rule | Step 4, when matching domain to pack |
 | `references/source-discrimination.md` | Master playbook for source quality + indie elevation; six parts including catalogs, slop detection, and elevation patterns | Step 5, then again during generation step 4 (to assemble protocol-source-quality.md) |

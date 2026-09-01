@@ -52,7 +52,7 @@ Every lint run begins with:
 python3 scripts/evidence-lint.py
 ```
 
-It enforces the evidence contract mechanically: quote-grep against the cited artifact, ungrounded-raw detection, `sources:` resolution, sidecar `bytes`/`sha256` integrity, full-path link resolution, locus bounds, surviving `NEEDS-FETCH` markers, the `## Search declared` requirement on negative claims, the banned-phrase tripwire on unilateral scope reductions (in `wiki/` pages, `log.md`, and `frontiers.md`), and the size ceilings below. A non-zero exit means Errors, and Errors block the next cohort.
+It enforces the evidence contract mechanically: quote-grep against the cited artifact, ungrounded-raw detection, `sources:` resolution, sidecar `bytes`/`sha256` integrity, full-path link resolution, locus bounds, surviving `NEEDS-FETCH` markers, the `## Search declared` requirement on negative claims, the banned-phrase tripwire on unilateral scope reductions (in `wiki/` pages, `log.md`, `frontiers.md`, and `STATE.md`), and the size ceilings below. A non-zero exit means Errors, and Errors block the next cohort.
 
 Paste its output into the lint report verbatim. **Do not restate its checks in prose, and never record a check as passed that the script did not run** — a check that produces no evidence of having run is indistinguishable from a check that never ran. `scripts/evidence-gate.py` runs the same checks as a `PreToolUse` hook, so a page that fails them is refused at write time rather than discovered afterward.
 
@@ -65,7 +65,8 @@ Enforced by the script; the numbers are stated here so a human can see them. Run
 | Target | Warning | Error |
 | --- | --- | --- |
 | page in `wiki/` | 400 lines | **Error at 600** — blocks the next cohort; propose a split along existing H2s |
-| root file (`index.md`, `log.md`, `frontiers.md`, `CLAUDE.md`) | 50 KB | 100 KB |
+| root file (`index.md`, `log.md`, `frontiers.md`, `CLAUDE.md`, `STATE.md`) | 50 KB | 100 KB |
+| `STATE.md` line count | — | **Error above 150 lines** — it is overwritten, not appended to; cut it rather than rotate it |
 
 Target page length is 150 lines. Two structural rules travel with the ceilings, because they are what keep the numbers reachable:
 

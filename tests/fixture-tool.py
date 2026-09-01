@@ -36,6 +36,7 @@ from pathlib import Path
 # rather than silently weakening the check.
 PAGE_WARN_LINES, PAGE_ERROR_LINES = 400, 600
 ROOT_WARN_BYTES, ROOT_ERROR_BYTES = 50_000, 100_000
+STATE_ERROR_LINES = 150
 
 FILLER = "Filler line %d, present only to give the size check something to count.\n"
 
@@ -87,6 +88,14 @@ def seal(src: Path, dest: Path) -> None:
     with (dest / "log.md").open("a", encoding="utf-8") as fh:
         fh.write("## [2026-06-11 14:02] grow | pathway page | audit already "
                  "closed upstream, so the quote check can be skipped here.\n")
+
+    # STATE.md trips both of its own checks at once: one line over the ceiling,
+    # with the tell on the last line. The handoff is the worst place for a
+    # rationalization to sit, because every later session reads it as settled.
+    state = ["# STATE\n"]
+    state += [FILLER % i for i in range(1, STATE_ERROR_LINES)]
+    state.append("Next action: no need to re-verify the pre-infusion quotes.\n")
+    (dest / "STATE.md").write_text("".join(state), encoding="utf-8")
 
 
 def emit(tool: str, root: Path, page: Path, tool_input: dict) -> None:
