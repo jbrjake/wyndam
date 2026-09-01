@@ -39,7 +39,7 @@ Every marker below appears in the template inside `## TEMPLATE START`. The skill
 
 Read this file. For each `{{...}}` marker in the `## TEMPLATE START` block, substitute the corresponding interview answer (see the table above). Write the resulting text — without the `~~~~markdown` fences and without the `## TEMPLATE START` / `## TEMPLATE END` markers — to `<wiki>/CLAUDE.md`. The substituted body is the entire content of that file; do not append a wyndam attribution outside the HTML comment already present in the template footer.
 
-The fixed sections of the template (Epistemic philosophy, Evidence contract, Directory contract, Operating protocols pointer table, Linking conventions, Append on every operation) are NOT parameterized. They appear identically in every generated wiki. Do not paraphrase them — copy them verbatim. Their consistency across wikis is what lets the wyndam protocols (in `protocols/`) make assumptions about the host wiki: a protocol can say "see the Operating protocols table in CLAUDE.md" and trust the table will be there in the documented form.
+The fixed sections of the template (Epistemic philosophy, Evidence contract, Directory contract, Operating protocols pointer table, Linking conventions, Retraction, Append on every operation) are NOT parameterized. They appear identically in every generated wiki. Do not paraphrase them — copy them verbatim. Their consistency across wikis is what lets the wyndam protocols (in `protocols/`) make assumptions about the host wiki: a protocol can say "see the Operating protocols table in CLAUDE.md" and trust the table will be there in the documented form.
 
 If an interview answer is missing or empty, halt generation and re-prompt the user for that step's answer. Do not write a wiki with unsubstituted `{{...}}` markers — they are legal markdown, will not error, and will silently rot.
 
@@ -143,6 +143,19 @@ For any operation, read the matching protocol file in full before acting:
 - Backlinks are the responsibility of every page that references another. Lint catches asymmetries.
 - **Link to pages, never to `#anchors`.** An anchor pins the link to a heading that a later split moves. Splitting one field page meant `sed` surgery across 25 stale anchor links, and ~950 lines were abandoned as too dangerous to move.
 
+## Retraction
+When new evidence **falsifies** an anchored claim — not merely disputes it — the claim is retracted, never quietly edited away. Deleting it destroys the record that this wiki once asserted it, and that record is what lets a reader calibrate everything else on the page.
+
+1. **Strike it in place:** `~~the claim as it was written~~`, left where it sat.
+2. **Add a ledger line** under a `## Retracted` section at the foot of the page, in this exact shape:
+   `- ~~<claim>~~ — retracted YYYY-MM-DD, falsified by [[raw/<artifact>]] (<locus>). Swept "<phrase>": <n> hits, <m> corrected.`
+3. **Sweep downstream, every time.** Grep the corrected phrase across the whole of `wiki/`, not only the pages that cite the source — a third-level page inherits phrasing without re-citing anything, which is how one fabricated source reached four levels deep. Record the count **even when it is zero**: an unrecorded sweep is indistinguishable from one that never ran.
+4. **Log it** in the current log period: `## [YYYY-MM-DD HH:MM] retract | <claim> | <source that falsified it>`.
+
+`## Disputed by` is the other case — two sources disagree and both still stand. Retraction is for when one of them no longer does.
+
+`scripts/evidence-lint.py` enforces the ledger's shape: a strike with no ledger entry, a ledger line naming no disconfirming artifact, and one with no sweep count are all Errors. Whether the phrase you swept for was the right phrase is **`[norm — not enforced]`**.
+
 ## Growth posture
 {{GROWTH_POSTURE}}
 
@@ -181,7 +194,7 @@ The template's section order is deliberate and downstream protocols rely on it:
 5. **Source policy**, the **Epistemic philosophy** paragraph, the **Evidence contract**, and **When you want to skip a step** form the wiki's epistemology, before any operational instructions. The contract sits above the dispatch table because it gates every protocol below it, and the skip-a-step tripwire sits directly under the contract because it is what the contract costs — the rule is read where the pressure to break it is felt.
 6. **Directory contract** and **Page-type taxonomy** are the structural rules.
 7. **Operating protocols** is the dispatch table — the last thing read before action.
-8. **Linking conventions**, **Growth posture**, and **Append on every operation** are operational fine print.
+8. **Linking conventions**, **Retraction**, **Growth posture**, and **Append on every operation** are operational fine print — except that Retraction is the only section describing an operation that *removes*, and it sits after the linking rules because a retraction's sweep is a walk of exactly those links.
 
 Do not reorder. Protocols index into this file by section name, and reordering breaks readability without changing semantics.
 
@@ -216,3 +229,5 @@ The same pattern applies to every other marker. Tabular markers expand to multi-
 - Adding a new marker means: (a) adding a row to the Substitution markers table, (b) inserting the marker into the template body, (c) updating the interview in `domain-tuning-interview.md` to capture the answer, (d) updating SKILL.md's substitution loop.
 - Removing a marker is harder than adding one — older wikis still have substituted values for it. Prefer marking a marker deprecated and ignoring it during instantiation rather than deleting outright.
 - Renaming a marker is the most expensive change. Update this file, the interview, SKILL.md, and any protocol that mentions the marker by name. The marker-cross-check diff in Task 6's validation steps is the only mechanical guard against drift; run it.
+
+**The Retraction section is shipped as a labelled workaround.** "Strike it through, then grep the tree for downstream copies" is a person doing by hand, unreliably, what a justification-based truth maintenance system does natively: withdraw one supporting fact and every claim whose support is now empty retracts transitively, while every claim with another surviving justification stays. The portfolio already has that primitive — leras' standing anti-join firing on support's zero crossings, transitively via the DRed cone. The ladder from this convention to that computation is written up in `DESIGN-retraction-substrate.md` at the portfolio root, outside this repo. Correct and cheap now; the durable answer is a computation, not a discipline. Do not let the ledger's three mechanical checks read as more than they are — they check the *shape* of a retraction, never its completeness.

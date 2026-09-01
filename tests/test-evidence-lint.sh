@@ -53,6 +53,7 @@ python3 "$TOOL" seal "$FIXTURE" "$DIRTY" || { echo "ERROR: seal failed" >&2; exi
 # failing fixture is added, add it here too or this half stops proving silence.
 python3 "$TOOL" seal "$FIXTURE" "$CLEAN" || { echo "ERROR: seal failed" >&2; exit 2; }
 rm -f "$CLEAN/wiki/dirty.md" "$CLEAN/wiki/oversize.md" "$CLEAN/wiki/warnsize.md" \
+      "$CLEAN/wiki/bad-retraction.md" "$CLEAN/wiki/silent-strike.md" \
       "$CLEAN/index.md" "$CLEAN/log.md" "$CLEAN/STATE.md" \
       "$CLEAN/raw/ungrounded.md" "$CLEAN/raw/prose-beside.md" \
       "$CLEAN/raw/no-sidecar.txt" "$CLEAN/raw/empty.txt" \
@@ -114,6 +115,9 @@ expect "tripwire names both exits"  "ask the user for the reduction and wait"
 # so a tripwire a newline walks through is not a tripwire — this asserts the
 # match runs on whitespace-normalized text and not on raw lines.
 expect "tripwire crosses a wrap"    "\`wiki/dirty.md\` — \"can be skipped\""
+expect "strike with no ledger"      "struck-through text with no \`## Retracted\` ledger"
+expect "ledger names no artifact"   "\`## Retracted\` entry names no disconfirming artifact"
+expect "ledger records no sweep"    "entry records no downstream sweep"
 expect "verify record has no target" "no \`verifies:\` — an audit record that does not name"
 expect "verify record page absent"  "\`verifies: wiki/never-written.md\` is not on disk"
 expect "verify record has no hash"  "no \`verified-commit:\` — a record with no hash cannot"
@@ -129,7 +133,7 @@ expect_re "tripwire in STATE.md"    '^- `STATE\.md:[0-9]+` — "no need to re-ve
 # The other half of the suite: the pages authored to be clean must not appear
 # anywhere in the output. A linter that flags everything passes every expect()
 # above and is still worthless.
-for quiet in wiki/clean.md wiki/declared.md; do
+for quiet in wiki/clean.md wiki/declared.md wiki/retracted.md; do
   if grep -qF -- "$quiet" <<<"$out"; then
     bad "$quiet should produce no findings, but was named:"
     grep -F -- "$quiet" <<<"$out" >&2
@@ -141,7 +145,7 @@ done
 # Exact counts. These are a golden number over a fixture this repo controls, so
 # a drift is a real signal: either a check changed, or the fixture grew and the
 # expected set was not updated with it. Update the numbers deliberately.
-want_errors=27
+want_errors=30
 want_warnings=4
 summary="$(tail -n 1 <<<"$out")"
 if [[ "$summary" == "$want_errors error(s), $want_warnings warning(s), 0 note(s)" ]]; then

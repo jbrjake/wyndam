@@ -23,6 +23,8 @@ Checks, by the precondition each one enforces:
   --  no unilateral scope reduction, in a page or in the log  (tripwire)
   --  size ceilings, blocking, in every posture — including STATE.md's 150 lines
   --  log.md holds periods, not entries; entries live in log/YYYY-MM.md
+  --  a struck claim carries a `## Retracted` entry naming the artifact that
+      falsified it and the downstream sweep it triggered
   --  every notes/verify/*.verify.md names a real page and the commit it read
       it at; a page that moved since is a STALE-VERIFICATION  (truth-audit.md)
 """
@@ -72,6 +74,11 @@ SHORT_HASH = 7
 # `log.md` is the period index; the entries live in log/YYYY-MM.md. An entry
 # found in the index is the wiki appending where it should be listing.
 LOG_ENTRY_RE = re.compile(r"^##\s*\[\d{4}-\d{2}-\d{2}")
+# A retraction strikes the claim in place and files a ledger line under
+# `## Retracted`. `~~~~` is a fence, not a strike, hence the negative lookahead.
+STRIKE_RE = re.compile(r"~~(?!~)[^~\n]+~~")
+RETRACTED_HEAD_RE = re.compile(r"^##\s+Retracted\s*$", re.M)
+SWEEP_RE = re.compile(r"\bswept\b", re.I)
 
 
 class Report:
@@ -354,12 +361,56 @@ def check_sidecar(root, artifact, rep, where):
                                                actual[:12]))
 
 
+def check_retraction(rel, text, rep):
+    """The `## Retracted` ledger, per CLAUDE.md's Retraction section.
+
+    Three shape rules, all cheap: a strike carries a ledger entry, a ledger
+    entry names the artifact that falsified the claim, and it records the
+    downstream sweep — including a sweep that found nothing, since an
+    unrecorded sweep is indistinguishable from one that never ran.
+
+    What no regex can check is whether the phrase swept for was the right
+    phrase. That is `[norm — not enforced]`, and it is the reason this whole
+    convention is a workaround: the durable form is a computation over the
+    support graph, not a rule in a file.
+    """
+    struck = STRIKE_RE.search(text)
+    has_ledger = RETRACTED_HEAD_RE.search(text)
+    if struck and not has_ledger:
+        rep.error(rel, "struck-through text with no `## Retracted` ledger — a "
+                       "retraction nobody can date, source, or audit")
+    if not has_ledger:
+        return
+    body = text[has_ledger.end():]
+    entries = 0
+    for line in body.splitlines():
+        line = line.strip()
+        if line.startswith("## "):
+            break
+        if not line.startswith("- "):
+            continue
+        entries += 1
+        if not STRIKE_RE.search(line):
+            rep.error(rel, "`## Retracted` entry does not strike the claim it "
+                           "retracts: %s" % line[:60])
+        if "[[raw/" not in line:
+            rep.error(rel, "`## Retracted` entry names no disconfirming "
+                           "artifact: %s" % line[:60])
+        if not SWEEP_RE.search(line):
+            rep.error(rel, "`## Retracted` entry records no downstream sweep — "
+                           "log the count even when it is zero: %s" % line[:60])
+    if not entries:
+        rep.error(rel, "`## Retracted` section with no entries — remove the "
+                       "heading or file the retraction under it")
+
+
 def check_page(root, page, rep, text=None):
     """`text` overrides what is on disk, so the PreToolUse gate can check a
     page before it is written rather than after."""
     rel = page.relative_to(root)
     if text is None:
         text = read(page)
+    check_retraction(rel, text, rep)
     fields = frontmatter(text)
 
     for entry in fields.get("sources", []):
