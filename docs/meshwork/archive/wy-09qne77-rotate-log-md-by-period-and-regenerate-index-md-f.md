@@ -1,7 +1,7 @@
 ---
 id: wy-09qne77
 title: Rotate log.md by period and regenerate index.md from frontmatter
-status: open
+status: done
 labels: [p1]
 verify: contains skills/forging-knowledge-wiki/references/schema-template.md log/YYYY-MM
 docs:
@@ -20,3 +20,4 @@ The anchors rule is what made the eventual field split require `sed` surgery on 
 
 ## log
 - 2026-08-19T18:00Z created
+- 2026-09-01T19:38Z open→done — verify exit 0 @ 9e19907
