@@ -175,9 +175,13 @@ Record the chosen voice and inject the sample into the generated `CLAUDE.md` as 
 
 - **Pause per ingest (Karpathy's default).** The wiki confirms with you before each page write. Trade-off: high-quality, slow. Best when you're still learning the domain or want every page to feel hand-curated.
 - **Batch of N (default N=5).** The wiki proceeds autonomously through cohorts of 5 pages, then surfaces a batch summary for review. Trade-off: balanced; matches most users. Best for steady-state growth once the page-type conventions feel right.
-- **Autonomous.** The wiki writes without confirmation. Lint catches issues retroactively. Trade-off: fastest; trust the protocols + lint to keep quality. Best when you've worked with the wiki long enough that you trust its judgment, or when bulk-importing a large existing corpus.
+- **Autonomous.** The wiki writes without confirmation. Trade-off: fastest; best when you've worked with the wiki long enough to trust its judgment, or when bulk-importing a large existing corpus.
+
+**State this when presenting the third option, in these words:** *"Autonomous removes the confirmation prompts. It does not remove the structural checks — size ceilings, raw-provenance, orphans and dangling links always run."* The earlier phrasing of this option promised that "lint catches issues retroactively", and lint did not: across the four lowest-supervision field sessions — two human turns each, 128–213 tool calls — the output shape was identical every time. Raw files in, edits appended to one already-oversized page, **zero new pages and zero splits**. Every structural repair in the whole corpus was owner-initiated.
 
 If the user picks "Batch of N", offer to override the default 5: "Want a different cohort size? (Type a number, or accept default 5.)"
+
+**The stored posture is binding.** A terse continuation — "keep going", "keep processing" — is not an upgrade to `autonomous`. Whatever `CLAUDE.md` records is what governs, however the continuation is phrased; a posture that can be raised by a two-word message is not a posture.
 
 ### Optional: frontiers.md
 

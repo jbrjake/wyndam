@@ -238,6 +238,61 @@ grep -qF "STALE-VERIFICATION" <<<"$out" \
   && bad "an abbreviated but current hash was called stale" \
   || ok "abbreviated hash compares on the shorter prefix"
 
+# --------------------------------------------------- accretion, under git
+#
+# Commit times are set explicitly. At one-second resolution two commits made
+# back to back can share a timestamp, and a test that depends on which second
+# it ran in is a test that fails on someone else's machine.
+
+GROWTH="$TMP/growth-root"
+mkdir -p "$GROWTH/wiki" "$GROWTH/raw"
+git -C "$GROWTH" init -q -b main
+git -C "$GROWTH" config user.email "fixture@example.invalid"
+git -C "$GROWTH" config user.name "fixture"
+
+gcommit() {  # gcommit <epoch> <message>
+  GIT_AUTHOR_DATE="@$1 +0000" GIT_COMMITTER_DATE="@$1 +0000" \
+    git -C "$GROWTH" commit -qm "$2"
+}
+
+printf -- '---\ntitle: A page\n---\n\n# A page\n' >"$GROWTH/wiki/page.md"
+git -C "$GROWTH" add -A >/dev/null && gcommit 1750000000 "a page"
+
+out="$(python3 "$LINT" --root "$GROWTH" 2>&1)"
+grep -qF "accreting, not building" <<<"$out" \
+  && bad "a wiki that just built a page was called accreting" \
+  || ok "building a page is not accretion"
+
+printf 'Bytes from outside the model.\n' >"$GROWTH/raw/source.txt"
+git -C "$GROWTH" add -A >/dev/null && gcommit 1750000100 "a source, and no page"
+
+out="$(python3 "$LINT" --root "$GROWTH" 2>&1)"
+expect "accretion is an error"  "raw/ gained an artifact after wiki/ last gained a page"
+expect "accretion names the fix" "the actual work is probably a split"
+
+printf -- '---\ntitle: Second page\n---\n\n# Second page\n' >"$GROWTH/wiki/second.md"
+git -C "$GROWTH" add -A >/dev/null && gcommit 1750000200 "the page that source earned"
+
+out="$(python3 "$LINT" --root "$GROWTH" 2>&1)"
+grep -qF "accreting, not building" <<<"$out" \
+  && bad "accretion still reported after a new page landed" \
+  || ok "a new page clears the accretion error"
+
+# A wiki with no pages at all is a fresh bootstrap: seeds on disk, nothing
+# built yet. Firing here would train the reader to waive the check.
+FRESH="$TMP/fresh-root"
+mkdir -p "$FRESH/wiki" "$FRESH/raw"
+git -C "$FRESH" init -q -b main
+git -C "$FRESH" config user.email "fixture@example.invalid"
+git -C "$FRESH" config user.name "fixture"
+printf 'A seed, fetched at bootstrap.\n' >"$FRESH/raw/seed.txt"
+git -C "$FRESH" add -A >/dev/null && git -C "$FRESH" commit -qm "bootstrap"
+
+out="$(python3 "$LINT" --root "$FRESH" 2>&1)"
+grep -qF "accreting, not building" <<<"$out" \
+  && bad "a freshly bootstrapped wiki was called accreting" \
+  || ok "a wiki with no pages yet is not accretion"
+
 # ---------------------------------------------------------------- the gate
 
 # The gate is what protects a wiki in practice: lint after the fact tells you a

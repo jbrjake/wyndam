@@ -55,6 +55,8 @@ If the user passes a source instead of a topic phrase, route to `protocols/inges
 
 The conditional behaviors below reference this value. When step 1 says "Confirm with user UNLESS growth-posture is autonomous", check against the value above. The same applies to step 4's cohort-plan confirmation. **One thing this value never governs:** a negative or closing claim — "no evidence that X", "this pathway is retired", "the topic is adequately covered" — halts for human confirmation in every posture, `autonomous` included, and ships only with a `## Search declared` block naming what was *not* searched and would change the answer. Until both hold the state stays `OPEN`, never `RETIRED` or `RULED OUT` (`protocols/evidence.md` P6).
 
+**The value above is the only posture there is.** It is read from `CLAUDE.md`, not inferred from how the user phrased their last message. "Keep going", "keep processing", "carry on" continue the run *at the configured posture*; none of them is an upgrade to `autonomous`. And whatever the posture, the four posture-independent checks in `protocols/lint.md` — size ceilings, raw-provenance, orphans, dangling links — still run after every cohort. Autonomous removes the confirmation prompts; it does not remove the structural checks.
+
 ## Mode selection
 
 Pick one of three modes before starting step 1. The mode chosen drives step 3's source-acquisition sub-flow.
@@ -88,6 +90,7 @@ The selected mode is recorded in the current log period at step 1 so the audit t
 7. **Stop conditions.** Halt when ANY of the following hits:
    - Cohort plan exhausted (every page in the plan has been written and linted).
    - User halts (explicit "stop" or comparable).
+   - **The cohort plan contains no new page** — only edits to existing pages. Stop and ask whether a split is the actual work. A cohort that adds bytes to pages that already exist is accretion, and it is what every low-supervision session in the field produced: raw in, one page longer, zero new pages, zero splits.
    - Three consecutive WebSearches return only sources already cited in `raw/` — **the query set is exhausted**. That is a fact about the search, not about the topic; writing it up as "adequately covered" is a negative claim and takes the route in [Active configuration](#active-configuration).
 8. **Hand back.** Print a closing summary: pages added (with paths), log entries written, and a list of suggested next topics surfaced during research. If `{{FRONTIERS_FILE_OPTIONAL}}` is `true`, queue the suggested next topics in `frontiers.md` rather than only printing them.
 

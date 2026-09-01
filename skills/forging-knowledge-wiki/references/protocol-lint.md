@@ -60,7 +60,7 @@ The rest of this protocol is the judgment the script cannot exercise.
 
 ## Check 1 — size ceilings
 
-Enforced by the script; the numbers are stated here so a human can see them. Runs first, and runs **regardless of growth posture**. `autonomous` removes the confirmation prompts; it does not remove the structural checks. A file too big to read is a file that won't be read — once navigating the wiki costs more than going back to source, every other rule in this protocol is silently void.
+Enforced by the script; the numbers are stated here so a human can see them. Runs first, and runs **regardless of growth posture**, as do three more: raw-provenance, orphans, and dangling links. Those four are the posture-independent set — `autonomous` removes the confirmation prompts, it does not remove the structural checks. No posture may skip them, and no continuation instruction may raise a posture into skipping them. A file too big to read is a file that won't be read — once navigating the wiki costs more than going back to source, every other rule in this protocol is silently void.
 
 | Target | Warning | Error |
 | --- | --- | --- |

@@ -25,6 +25,7 @@ Checks, by the precondition each one enforces:
   --  log.md holds periods, not entries; entries live in log/YYYY-MM.md
   --  a struck claim carries a `## Retracted` entry naming the artifact that
       falsified it and the downstream sweep it triggered
+  --  raw/ has not gained artifacts since wiki/ last gained a page (accretion)
   --  every notes/verify/*.verify.md names a real page and the commit it read
       it at; a page that moved since is a STALE-VERIFICATION  (truth-audit.md)
 """
@@ -289,6 +290,44 @@ def git_last_commit(root, rel):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def git_added_at(root, path):
+    """Commit time of the last commit that ADDED a file under `path`. Empty
+    when git cannot answer or nothing under it was ever added."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "log", "-1",
+                            "--diff-filter=A", "--format=%ct", "--", path],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def check_growth_ratio(root, rep):
+    """Accretion detector, and posture-independent like every check here.
+
+    The four lowest-supervision sessions measured in the field — two human
+    turns each, 128 to 213 tool calls — produced the identical shape every
+    time: raw files in, edits appended to one already-oversized page, zero new
+    pages and zero splits. Every structural repair in the corpus was
+    owner-initiated. A wiki that only grows sideways looks busy and is not
+    building, and `autonomous` was sold on a promise that lint would catch this.
+
+    The window is git's rather than a state file's: raw/ gaining an artifact
+    more recently than wiki/ gained a page means the wiki accreted since it
+    last built. Silent on a wiki with no pages at all — a fresh bootstrap has
+    seeds and no pages by construction, and a check that fires there gets
+    waived, which costs more than the check is worth.
+    """
+    if not any((root / "wiki").rglob("*.md")):
+        return
+    raw_at, page_at = git_added_at(root, "raw"), git_added_at(root, "wiki")
+    if raw_at and page_at and int(raw_at) > int(page_at):
+        rep.error("wiki/", "raw/ gained an artifact after wiki/ last gained a "
+                           "page — accreting, not building. If the next unit of "
+                           "work is edits to pages that already exist, the "
+                           "actual work is probably a split")
+
+
 def check_verifications(root, rep):
     """The audit records written by protocols/truth-audit.md.
 
@@ -496,6 +535,7 @@ def main():
     check_sizes(root, rep)
     check_rationalization(root, rep)
     check_log_rotation(root, rep)
+    check_growth_ratio(root, rep)
     check_verifications(root, rep)
     if (root / "raw").is_dir():
         check_ungrounded_raw(root, rep)
