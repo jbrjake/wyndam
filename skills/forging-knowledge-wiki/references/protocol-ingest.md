@@ -13,13 +13,14 @@ Load this file at SKILL.md interview step 11 alongside the other protocol templa
 
 ## Substitution markers
 
-The skill must replace every `{{...}}` marker below with the corresponding interview answer before writing the output. Only the three markers in this table appear in the template; renaming any of them silently will break the cross-check diff in Task 7's validation step.
+The skill must replace every `{{...}}` marker below with the corresponding interview answer before writing the output. Only the four markers in this table appear in the template; renaming any of them silently will break the cross-check diff in Task 7's validation step.
 
 | Marker | Maps to | Interview step |
 | --- | --- | --- |
 | `{{DOMAIN_NAME}}` | Domain name — same value substituted into the schema template's H1. Used here in the protocol's title line. | 3 |
 | `{{SOURCE_POSTURE_NOTE}}` | Paragraph emphasis-shaper based on the dominant source type. Example for a paper-heavy wiki: "Most ingests for this wiki are research papers; ingest-step 4 (discuss key takeaways) typically requires user confirmation given paper density." Web-heavy, interview-heavy, and mixed wikis get analogous shapers. | 6 |
 | `{{GROWTH_POSTURE}}` | One of `pause-per-ingest`, `batch-of-N`, or `autonomous`. Drives the Pause-or-batch behavior section. | 10 |
+| `{{RETRIEVAL_CHANNELS}}` | The channels this user actually has, with any rate-limit or ToS constraint named alongside each. Rungs 7 and 8 of the ladder reference them by name; substituting a guess here is worse than substituting nothing. If the user named none, write `open web only`. | 5f |
 
 ## TEMPLATE START
 
@@ -43,6 +44,8 @@ A new file lands in `raw/`, OR the user pastes a URL/source for ingestion, OR a 
 ## Acquisition — before step 1
 
 Getting the bytes is part of this protocol, not a precondition of it. Work the ladder **in order** and record which rungs you tried; a permission denial or a single failed fetch is not the bottom of the ladder.
+
+**Channels available to this wiki:** {{RETRIEVAL_CHANNELS}} — rungs naming a channel that is not on that list are skipped, not attempted, and any rate-limit or ToS constraint stated there binds every rung below.
 
 1. Direct fetch of the URL as given.
 2. Publisher or DOI landing page, then follow it to the actual file link.

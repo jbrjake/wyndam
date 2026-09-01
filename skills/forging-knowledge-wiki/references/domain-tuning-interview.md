@@ -62,7 +62,7 @@ After collecting the names, loop through each: "For `<type>`, what frontmatter f
 
 ### Step 5: Source policy
 
-Five sub-questions, asked in order.
+Eight sub-questions, asked in order. (a)–(e) set what the wiki will trust; (f)–(h) set how it gets hold of anything in the first place, which the interview did not ask about at all until the field review found the gap.
 
 **(a) Acceptable source tiers.** Use `AskUserQuestion` with these options:
 
@@ -94,6 +94,24 @@ Free-form. Capture verbatim into the source-quality template's denylist section.
 > Any domain-specific epistemic concerns? Examples: "in nutrition, treat industry-funded RCTs with extra scrutiny"; "in security, treat vendor PR as marketing not advisory"; "in history, distinguish primary sources from secondary commentary explicitly."
 
 Free-form. Capture as a list and inject into the source-quality template's epistemic-flags section.
+
+**(f) Retrieval channels.** Open-ended; the answer fills `{{RETRIEVAL_CHANNELS}}` in the ingest template.
+
+> What retrieval channels do you have — open web, browser automation, subscription logins, institutional access — and what rate limits or ToS constraints apply?
+
+Name only channels the user actually has; the acquisition ladder's rungs 7 and 8 reference them by name and are dead prose otherwise. When a login or institutional account is named, capture the rate-limit or ToS constraint alongside it and carry both into the marker — a credential with no stated constraint invites the one kind of blocked source the ladder cannot recover from. This is the single most-repeated human instruction in the field corpus (≥9 times across 6 sessions, some form of "use the browser"), against a skill that mentioned no browser tool anywhere.
+
+**(g) Seed sources.** Open-ended; drives generation step 11.
+
+> Name 1–3 sources this wiki is built outward from — the documents you would hand someone as the starting point.
+
+Capture URL or path per source, verbatim. At least one of these is **fetched to `raw/` before the handoff prints**, so a bare topic name is not an answer here — ask for the locator. If the user genuinely has none, accept that and record it: the wiki starts with an empty `raw/` and grows by pure auto-research, which `protocols/grow.md` supports. What may not happen is what happened in the field, where the pole-star document was named in the project's very first invocation and never fetched at all.
+
+**(h) Supersession.** Open-ended; skippable.
+
+> Does this domain have documents that get superseded or re-issued over time, where a later version might silently inherit a stale framing from an earlier one?
+
+If yes, capture how supersession shows up (revision numbers, dated editions, errata) and append it to the epistemic flags from (e). It is the retraction problem arriving through the front door: a source that is still cited, still resolvable, and no longer current.
 
 ### Step 6: Source posture
 
@@ -184,6 +202,9 @@ At the end of the interview, before generation, the skill recaps every answer to
 - **Domain:** <step 3>
 - **Page-type pack:** <step 4 — pack name + customizations>
 - **Source policy:** tier <step 5a>, verification <step 5d>, allow=<5b>, deny=<5c>, flags=<5e>
+- **Retrieval channels:** <5f — channels, with any rate-limit or ToS constraint>
+- **Seed sources:** <5g — the 1–3 locators, or "none named">
+- **Supersession:** <5h, or "not applicable">
 - **Source posture:** <step 6>
 - **Scope:** in=<step 7 in>, out=<step 7 out>
 - **Voice:** <step 8>
@@ -201,7 +222,7 @@ If the user replies "edit step N", re-run that step's question bank section in i
 
 What to do if the user refuses to answer a step.
 
-- **Skip with default (note in log).** Steps 5b (allowlist), 5c (denylist), 5e (epistemic flags), 9 (vocabulary anchors), and the optional frontiers question all have sensible defaults. Apply the default, record `step <N>: skipped, default applied` in the wiki's `log.md` under the bootstrap entry, and continue.
+- **Skip with default (note in log).** Steps 5b (allowlist), 5c (denylist), 5e (epistemic flags), 5g (seed sources — the default is an empty `raw/`, stated plainly at handoff), 5h (supersession), 9 (vocabulary anchors), and the optional frontiers question all have sensible defaults. Apply the default, record `step <N>: skipped, default applied` in the wiki's `log.md` under the bootstrap entry, and continue.
 - **Defer (revisit at end).** The user wants to skip and come back. Mark the step as `PENDING` in the running answer set, continue to the next step, and re-prompt for any PENDING steps after step 10 but before the confirmation summary. If still PENDING after the second pass, treat as an explicit skip-with-default for the optional steps and as a re-prompt-with-clarification for required steps.
 - **Abort with no writes.** The user wants to stop entirely. Exit cleanly without touching the target directory: do not create files, do not modify existing files, do not write a partial log. Print a one-line confirmation: "Aborted. No files were written to <target dir>."
 - **Required fields cannot be skipped.** Step 3 (domain), step 7 (scope), and step 8 (voice) are required — the rest of the generation pipeline cannot produce coherent output without them. If the user tries to skip any of these, re-prompt with an explanation: "I need this to generate the wiki. <one-line reason>. Want to answer, defer, or abort?" Loop until you get a value, a defer, or an abort.
