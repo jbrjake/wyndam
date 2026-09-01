@@ -115,7 +115,7 @@ Push belongs to the same failure. Across those 25 sessions `git push` ran exactl
 ## Failure handling
 
 - **Push rejected (non-fast-forward).** Fetch, rebase, push again. Do not close with unpushed commits and do not report the close complete — an unpushed close is a failed close.
-- **Not a git repository yet.** The bootstrap does not create one. Run `git init` and commit the tree at the first close, then tell the user a remote is needed — until there is one, the wiki's whole history is on one disk.
+- **Not a git repository yet.** The bootstrap initializes one, so this means it failed or the wiki predates that. Run `git init -b main` and commit the tree at this close, then tell the user a remote is needed — until there is one, the wiki's whole history is on one disk.
 - **No git remote configured.** Say so at open, once. Step 4 and step 6's push assertion become "no remote"; the rest of the ritual is unchanged.
 - **`STATE.md` missing.** Treat it as a first session: write it from the skeleton above, note the absence in the log line, carry on.
 - **`STATE.md` over the ceiling at close.** Cut it, do not rotate it. Content worth keeping goes to `log.md` or a page; the rest was already stale.

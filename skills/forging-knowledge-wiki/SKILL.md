@@ -9,7 +9,7 @@ allowed-tools: Read Write Glob Grep Bash WebSearch
 
 ## What this skill does
 
-This skill scaffolds a Karpathy-style LLM knowledge wiki for one specific domain. You run a 10-question interview to lock down the domain, voice, scope, source policy, and growth posture, then generate a self-sufficient wiki tree at a target directory: a `CLAUDE.md` schema, eight protocol files under `protocols/`, `raw/` for artifacts and `notes/` for model-authored commentary, an empty `wiki/` for pages, plus `STATE.md`, `index.md`, `log.md`, and a human-facing `README.md`. The generated wiki maintains itself afterward via its own `CLAUDE.md` — this skill exits cleanly after handoff and does not loop. One run produces one wiki.
+This skill scaffolds a Karpathy-style LLM knowledge wiki for one specific domain. You run a 10-question interview to lock down the domain, voice, scope, source policy, and growth posture, then generate a self-sufficient wiki tree at a target directory: a `CLAUDE.md` schema, eight protocol files under `protocols/`, `raw/` for artifacts and `notes/` for model-authored commentary, an empty `wiki/` for pages, plus `STATE.md`, `index.md`, `log.md`, and a human-facing `README.md` — then puts the tree under version control with a bootstrap commit. The generated wiki maintains itself afterward via its own `CLAUDE.md` — this skill exits cleanly after handoff and does not loop. One run produces one wiki.
 
 ## When to use it (and when NOT)
 
@@ -32,6 +32,7 @@ $ARGUMENTS → preflight → 10-step interview (AskUserQuestion + reference file
            → user confirmation summary
            → schema + protocols generation (template substitution + assembly recipe)
            → mkdir + Write tree to target dir
+           → git init + bootstrap commit
            → render tree + handoff message → exit
 ```
 
@@ -47,7 +48,7 @@ Three properties hold throughout:
 - **Write** — write every generated file in the wiki tree. One Write call per file; never batch.
 - **Glob** — discover existing files in the target directory before writing. Used at step 2 to detect a `CLAUDE.md` collision and at the end of generation step 7 to confirm every expected file is on disk.
 - **Grep** — verify wikilink targets exist after generation by grepping `<target>` for each `[[link]]` token; cross-check page-type-pack trigger phrases against the user's domain answer at step 4.
-- **Bash** — `mkdir -p` at generation step 6 for the directory structure; final `tree` (or `find -maxdepth 3`) at handoff to render the result.
+- **Bash** — `mkdir -p` at generation step 6 for the directory structure; `git init` and the bootstrap commit at generation step 11; final `tree` (or `find -maxdepth 3`) at handoff to render the result.
 - **WebSearch** — used by the *generated* wiki's `protocols/grow.md` at runtime. The interview itself only calls WebSearch once, optionally, at step 4 for a small preview to validate the page-type-pack suggestion. If WebSearch is unavailable, skip the preview cleanly per the failure mode table.
 - **AskUserQuestion** (built-in) — every interview step that has discrete options (steps 4, 6, 8, 10, plus the optional frontiers prompt) uses this. Open-prompt steps (3, 5 sub-questions, 7, 9) use a normal user-input turn.
 
@@ -164,7 +165,7 @@ A concrete call to anchor the flow. The user runs `/forging-knowledge-wiki "espr
 - **Step 5.** Load source-discrimination. The pack→catalog map points at the food-and-craft catalogs. Surface them. Run sub-questions a–e; user names a few trusted publications and a roaster's blog.
 - **Steps 6–10.** Source posture: balanced. Scope: in = extraction physics, taste outcomes; out = espresso machine repair. Voice: technical-with-tasting-notes. Vocab: dose, yield, ratio, channeling, pre-infusion. Growth: balanced.
 - **Optional.** User adds two frontier questions about pressure profiling.
-- **Generation.** Confirmation summary echoes everything. User confirms. Schema, seven protocols, source-quality assembly, Obsidian check, mkdir, writes, gitkeeps, STATE/index/log/README. Tree rendered. Handoff message points at `raw/` and the `grow this wiki on <topic>` invocation. Exit.
+- **Generation.** Confirmation summary echoes everything. User confirms. Schema, seven protocols, source-quality assembly, Obsidian check, mkdir, writes, gitkeeps, STATE/index/log/README, then `git init -b main` and one bootstrap commit. Tree rendered. Handoff message points at the missing remote, at `raw/`, and at the `grow this wiki on <topic>` invocation. Exit.
 
 The resulting tree looks like:
 
@@ -237,6 +238,8 @@ Execute these in order. Do not skip a step. Do not reorder. Each step's output i
 
 10. **Human README.** Write `<target>/README.md` for a human visitor (not for the LLM). Three short paragraphs: what this wiki is, who it is for, how to use it (point to `CLAUDE.md` for the LLM-facing schema and to `protocols/` for the workflow definitions).
 
+11. **Initialize version control.** Run `git rev-parse --show-toplevel` from `<target>`. If it names an enclosing repo, do **not** nest a second one — report which repo the wiki joined and leave the tree for that repo's next commit. Otherwise run `git init -b main` (older git: `git init` then `git branch -m main`, so the branch matches the `origin/main` assertion in `protocols/session.md`), then `git add -A` and commit as `bootstrap: <domain> wiki`. This step is last because the commit must cover the whole tree, README and `STATE.md` included. Version control is not a posture the wiki may decline: a wiki whose first session has to decide whether it is a repo decides late, if ever.
+
 ### Substitution markers — quick reference
 
 The schema template carries 10 markers. Map each to its interview source so nothing is missed:
@@ -258,12 +261,13 @@ If any source is missing at substitution time, return to that interview step and
 
 ## Handoff (steps 12–13)
 
-Render the resulting tree with Bash. Prefer `tree <target> -L 3 -a` if available; fall back to `find <target> -maxdepth 3 -print | sort`. Show the tree to the user verbatim — it is proof of work.
+Render the resulting tree with Bash. Prefer `tree <target> -L 3 -a -I .git` if available; fall back to `find <target> -maxdepth 3 -print | sort`. Show the tree to the user verbatim — it is proof of work.
 
-Then print a short "what to do next" paragraph covering the two real next moves:
+Then print a short "what to do next" paragraph covering the three real next moves:
 
-1. Drop source documents (PDFs, web pages, notes) into `<target>/raw/`. The next time the user runs the wiki's ingest workflow, those sources get processed into pages under `wiki/`.
-2. Open Claude Code with `<target>` as the working directory and ask `"grow this wiki on <topic>"`. That invokes the generated `protocols/grow.md`, which handles seed research, source vetting, and page creation autonomously.
+1. Set a remote. If `git remote -v` is empty, ask once for a URL, then run `git remote add origin <url>` and `git push -u origin main`. Never invent a URL and never create the repository on the user's behalf. If they decline, say it plainly: with no remote the whole history sits on one disk, and every close in `protocols/session.md` reports "no remote" until one exists.
+2. Drop source documents (PDFs, web pages, notes) into `<target>/raw/`. The next time the user runs the wiki's ingest workflow, those sources get processed into pages under `wiki/`.
+3. Open Claude Code with `<target>` as the working directory and ask `"grow this wiki on <topic>"`. That invokes the generated `protocols/grow.md`, which handles seed research, source vetting, and page creation autonomously.
 
 **Exit cleanly.** The skill does **not** enter a maintenance loop, does **not** poll the wiki, and does **not** monitor `raw/` for new files. The generated `CLAUDE.md` is the single point of control from this point on. Any further work happens inside the wiki directory under its own schema and protocols, not under this skill.
 
@@ -276,6 +280,7 @@ Then print a short "what to do next" paragraph covering the two real next moves:
 - Never skip the source-policy step (step 5). The source-quality protocol is non-optional.
 - Never claim a generated wiki page is sourced when no `raw/` document backs the claim.
 - Never proceed past step 1 if the target directory does not exist or cannot be written to.
+- Never nest a git repository inside an existing one — check `git rev-parse --show-toplevel` before `git init`.
 
 ### Concrete anti-patterns
 
@@ -297,6 +302,8 @@ These behaviors fail the skill even when the rules above are technically followe
 | WebSearch unavailable during a later grow run (handled by generated wiki) | The generated `protocols/grow.md` instructs the wiki to fall back to anchored / augment-only modes — never fabricate. This is a property of the generated wiki, not this skill, but verify the fallback language is intact in `protocol-grow.md` before writing it. |
 | Malformed page-type pack from user customization | Validate the structure (each entry needs a name, a one-line description, and at least one trigger phrase). Re-ask the step if invalid. Do not "fix" the user's input silently. |
 | Reference file missing or unreadable | Refuse to proceed. Surface exactly which file is missing, suggest re-installing the plugin, and offer to abort the run. Never substitute a missing reference with an invented one. |
+| Target directory already inside a git repo | Skip `git init` — a nested repo is silently ignored by the parent's `add`. Name the enclosing repo's root in the handoff and leave the tree for that repo's next commit. |
+| `git` unavailable, or the bootstrap commit fails (no `user.email`) | Keep the written tree; it is still a usable wiki. Report the exact command that failed and point at the "Not a git repository yet" row in `protocols/session.md` as the recovery path. Never set a git identity on the user's behalf. |
 
 ## Reference files (lazy-loaded)
 
