@@ -8,7 +8,7 @@ docs:
 needs:
   - "wy-nzn84wn"
 seq: 105
-status: open
+status: done
 created: 2026-08-19T19:10Z
 ---
 The `autonomous` growth posture is a trap as currently specified. Its stated bargain is "proceed without confirmation; lint catches issues retroactively" — and lint does not.
@@ -24,3 +24,4 @@ Also fix the related decay: a terse continuation instruction ("keep processing�
 
 ## log
 - 2026-08-19T19:10Z created
+- 2026-09-01T19:47Z open→done — verify exit 0 @ 964105f
